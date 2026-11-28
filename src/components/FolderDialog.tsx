@@ -116,7 +116,7 @@ export const FolderDialog: React.FC<FolderDialogProps> = ({ state, onClose, onCo
             <button
               type="submit"
               disabled={!folderName.trim()}
-              className="px-4 py-1.5 rounded-xl bg-[var(--accent-color)] text-white text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition-all"
+              className="px-4 py-1.5 rounded-xl bg-[var(--accent-color)] text-[var(--accent-on-solid)] text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition-all"
             >
               {isRename ? 'Rename' : 'Create Folder'}
             </button>

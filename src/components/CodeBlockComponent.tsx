@@ -91,13 +91,13 @@ export const CodeBlockComponent: React.FC<NodeViewProps> = ({
   );
 
   return (
-    <NodeViewWrapper className="relative my-4 rounded-xl overflow-visible border border-[var(--border-color)] bg-[#18181c] text-[#e4e4e7] shadow-sm select-none font-mono">
+    <NodeViewWrapper className="group relative my-4 rounded-xl overflow-visible border border-[var(--border-color)] bg-[#F6F6F8] dark:bg-[#1B1B1F] text-[#1C1C1E] dark:text-[#E4E4E7] select-none font-mono">
       {/* Code Block Header */}
       <div 
         contentEditable={false}
-        className="flex items-center justify-between px-3.5 py-1.5 bg-[#131316] border-b border-white/5 text-xs text-gray-400 select-none rounded-t-xl"
+        className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] select-none rounded-t-xl"
       >
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative opacity-70 group-hover:opacity-100 focus-within:opacity-100 transition-opacity" ref={dropdownRef}>
           {/* Custom Language Dropdown Trigger */}
           <button
             type="button"
@@ -109,22 +109,22 @@ export const CodeBlockComponent: React.FC<NodeViewProps> = ({
               e.preventDefault();
               setIsDropdownOpen(!isDropdownOpen);
             }}
-            className="flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-white/10 text-gray-300 hover:text-white transition-colors text-[11px] font-mono capitalize"
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors text-[11px] font-mono capitalize"
             title="Select programming language"
           >
-            <Code size={12} className="text-amber-400 shrink-0" />
+            <Code size={12} className="text-[var(--accent-ink)] shrink-0" />
             <span className="font-medium">{currentLanguage}</span>
-            <ChevronDown size={10} className={`text-gray-400 transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown size={10} className={`opacity-70 transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {/* Floating Dropdown Menu */}
           {isDropdownOpen && (
             <div 
               onMouseDown={(e) => e.stopPropagation()}
-              className="absolute left-0 top-full mt-1.5 w-48 max-h-60 rounded-xl bg-[#202025] border border-white/10 shadow-2xl z-50 overflow-hidden flex flex-col py-1"
+              className="absolute left-0 top-full mt-1.5 w-48 max-h-60 rounded-xl bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-xl z-50 overflow-hidden flex flex-col py-1"
             >
               {/* Search Filter Box */}
-              <div className="px-2 py-1 border-b border-white/10 flex items-center gap-1.5 text-gray-400">
+              <div className="px-2 py-1 border-b border-[var(--border-subtle)] flex items-center gap-1.5 text-[var(--text-secondary)]">
                 <Search size={11} className="shrink-0" />
                 <input
                   ref={searchInputRef}
@@ -132,7 +132,7 @@ export const CodeBlockComponent: React.FC<NodeViewProps> = ({
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
                   placeholder="Search language..."
-                  className="bg-transparent text-[11px] text-white placeholder-gray-500 focus:outline-none w-full"
+                  className="bg-transparent text-[11px] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none w-full"
                 />
               </div>
 
@@ -144,16 +144,16 @@ export const CodeBlockComponent: React.FC<NodeViewProps> = ({
                       key={lang}
                       type="button"
                       onClick={(e) => handleSelectLanguage(lang, e)}
-                      className={`w-full text-left px-3 py-1 text-[11px] font-mono flex items-center justify-between hover:bg-amber-500/20 hover:text-amber-300 transition-colors capitalize ${
-                        currentLanguage === lang ? 'text-amber-400 font-semibold bg-white/5' : 'text-gray-300'
+                      className={`w-full text-left px-3 py-1 text-[11px] font-mono flex items-center justify-between hover:bg-[var(--card-hover)] transition-colors capitalize ${
+                        currentLanguage === lang ? 'text-[var(--accent-ink)] font-semibold bg-[var(--accent-light)]' : 'text-[var(--text-primary)]'
                       }`}
                     >
                       <span>{lang}</span>
-                      {currentLanguage === lang && <Check size={11} className="text-amber-400" />}
+                      {currentLanguage === lang && <Check size={11} className="text-[var(--accent-ink)]" />}
                     </button>
                   ))
                 ) : (
-                  <div className="px-3 py-2 text-[11px] text-gray-500 text-center">
+                  <div className="px-3 py-2 text-[11px] text-[var(--text-secondary)] text-center">
                     No language found
                   </div>
                 )}
@@ -167,13 +167,13 @@ export const CodeBlockComponent: React.FC<NodeViewProps> = ({
           type="button"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={handleCopy}
-          className="flex items-center gap-1 text-[11px] font-medium text-gray-400 hover:text-white transition-colors px-2 py-0.5 rounded hover:bg-white/10 active:scale-95"
+          className="opacity-70 group-hover:opacity-100 focus-visible:opacity-100 flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all px-2 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 active:scale-95"
           title="Copy code to clipboard"
         >
           {copied ? (
             <>
-              <Check size={12} className="text-emerald-400" />
-              <span className="text-emerald-400">Copied!</span>
+              <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
+              <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
             </>
           ) : (
             <>
@@ -185,7 +185,7 @@ export const CodeBlockComponent: React.FC<NodeViewProps> = ({
       </div>
 
       {/* Code Text Content */}
-      <pre className="p-4 overflow-x-auto text-[13px] leading-relaxed font-mono selection:bg-amber-500/30 text-gray-200 m-0 bg-transparent border-0">
+      <pre className="p-4 overflow-x-auto text-[13px] leading-relaxed font-mono selection:bg-[var(--selection-bg)] text-[#1C1C1E] dark:text-[#E4E4E7] m-0 bg-transparent border-0">
         <NodeViewContent as="code" className={currentLanguage !== 'auto' ? `language-${currentLanguage}` : ''} />
       </pre>
     </NodeViewWrapper>

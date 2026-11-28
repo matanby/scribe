@@ -40,7 +40,7 @@ const TableSizePicker: React.FC<{ editor: Editor; close: () => void }> = ({ edit
       <label className="flex-1 text-[11px] text-[var(--text-secondary)]">Rows<input type="number" min={1} max={50} value={rows || ''} onChange={event => setRows(Number(event.target.value))} className="mt-1 w-full px-2 py-1.5 rounded-md bg-[var(--card-hover)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" /></label>
     </div>
     <label className="flex items-center gap-2 text-xs mb-3"><input type="checkbox" checked={header} onChange={event => setHeader(event.target.checked)} />Header row</label>
-    <button type="button" disabled={!valid} onClick={() => insert()} className="w-full rounded-md py-2 text-xs font-medium bg-[var(--accent-color)] text-black disabled:opacity-40">Insert Table</button>
+    <button type="button" disabled={!valid} onClick={() => insert()} className="w-full rounded-lg py-2 text-xs font-semibold bg-[var(--accent-color)] text-[var(--accent-on-solid)] disabled:opacity-40">Insert Table</button>
     {!valid && <p role="status" className="text-[11px] text-[var(--text-secondary)] mt-2">Choose 1–20 columns and 1–50 rows.</p>}
   </div>;
 };

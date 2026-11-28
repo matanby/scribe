@@ -344,8 +344,8 @@ export function createWindow(targetFolderPath?: string, openSettings = false, op
     minHeight: 520,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: getTrafficLightPosition(zoomFactor),
-    vibrancy: 'under-window',
-    visualEffectState: 'active',
+    vibrancy: 'sidebar',
+    visualEffectState: 'followWindow',
     backgroundColor: '#00000000',
     icon: getAppIconPath(),
     webPreferences: {
@@ -1350,7 +1350,7 @@ function openCapture() {
     }
   } catch { /* First launch uses the default placement. */ }
   const win = new BrowserWindow({ width: 520, height: 410, ...placement, minWidth: 380, minHeight: 300,
-    title: 'Quick Capture', titleBarStyle: 'hiddenInset', backgroundColor: '#fafafa',
+    title: 'Quick Capture', titleBarStyle: 'hiddenInset', vibrancy: 'under-window', visualEffectState: 'followWindow', backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, zoomFactor: getCurrentZoomFactor() } });
   bindZoomShortcuts(win, false);
   bindTextContextMenu(win);

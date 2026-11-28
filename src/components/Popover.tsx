@@ -7,12 +7,13 @@ interface PopoverProps {
   children: (close: () => void) => React.ReactNode;
   align?: 'left' | 'center' | 'right';
   triggerClassName?: string;
+  panelClassName?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 /** One anchored disclosure at a time, with predictable keyboard and focus behavior. */
-export const Popover: React.FC<PopoverProps> = ({ label, trigger, children, align = 'left', triggerClassName = '', open: controlledOpen, onOpenChange }) => {
+export const Popover: React.FC<PopoverProps> = ({ label, trigger, children, align = 'left', triggerClassName = '', panelClassName = '', open: controlledOpen, onOpenChange }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const openRef = useRef(open);
@@ -86,6 +87,6 @@ export const Popover: React.FC<PopoverProps> = ({ label, trigger, children, alig
       onClick={() => setOpen(!open)} className={triggerClassName}>{trigger}</button>
     {open && createPortal(<div ref={panelRef} id={id} role="dialog" aria-label={label} tabIndex={-1}
       style={{ position: 'fixed', left: position?.left ?? 12, top: position?.top ?? 54, visibility: position ? 'visible' : 'hidden' }}
-      className="scribe-popover no-print">{children(close)}</div>, document.body)}
+      className={`scribe-popover no-print ${panelClassName}`}>{children(close)}</div>, document.body)}
   </div>;
 };

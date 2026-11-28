@@ -105,7 +105,7 @@ export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, o
       </div>
       <footer className="flex items-center justify-between gap-4 px-5 py-4 border-t border-[var(--border-color)]">
         <div className="min-w-0 text-xs text-[var(--text-secondary)]">{restoreError ? <p role="alert" className="text-red-500">{restoreError}</p> : current ? 'Select a previous version to preview or restore it.' : 'Your current version is kept when you restore.'}</div>
-        <button type="button" disabled={current || loading || busy || !!previewError || !version} className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--accent-color)] text-black text-xs font-medium disabled:opacity-35"
+        <button type="button" disabled={current || loading || busy || !!previewError || !version} className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent-color)] text-[var(--accent-on-solid)] text-xs font-semibold disabled:opacity-35"
           onClick={async () => { setBusy(true); setRestoreError(''); try { await onRestore(selected); onClose(); } catch (error: any) { setRestoreError(error.message); setBusy(false); } }}>
           <RotateCcw size={13} />{busy ? 'Restoring…' : 'Restore This Version'}
         </button>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback, lazy, Suspense } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useRef, useCallback, lazy, Suspense } from 'react';
 import { useEditor, EditorContent, ReactNodeViewRenderer } from '@tiptap/react';
 import { TextSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
@@ -66,6 +66,7 @@ interface EditorProps {
   autoSortTasks?: boolean;
   focusRequest?: NoteFocusRequest | null;
   onFocusRequestHandled?: (requestId: number) => void;
+  onScrolledChange?: (scrolled: boolean) => void;
 }
 
 interface TipTapNoteEditorProps {
@@ -84,6 +85,7 @@ interface TipTapNoteEditorProps {
   autoSortTasks?: boolean;
   focusRequest?: NoteFocusRequest | null;
   onFocusRequestHandled?: (requestId: number) => void;
+  onScrolledChange?: (scrolled: boolean) => void;
 }
 
 /**
@@ -164,13 +166,36 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
   smartTypography = true,
   autoSortTasks = false,
   focusRequest,
-  onFocusRequestHandled
+  onFocusRequestHandled,
+  onScrolledChange
 }) => {
   const [title, setTitle] = useState(note.title);
   const [linkAnchor, setLinkAnchor] = useState<LinkAnchor | null>(null);
   const closeLink = useCallback(() => setLinkAnchor(null), []);
   const attachmentInput = useRef<HTMLInputElement>(null);
-  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLTextAreaElement>(null);
+  const onScrolledChangeRef = useRef(onScrolledChange);
+  onScrolledChangeRef.current = onScrolledChange;
+  const lastScrolledRef = useRef(false);
+
+  const resizeTitle = useCallback(() => {
+    const el = titleInputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    resizeTitle();
+  }, [title, resizeTitle]);
+
+  useEffect(() => {
+    const el = titleInputRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(resizeTitle);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [resizeTitle]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const positionRestored = useRef(false);
@@ -607,6 +632,11 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
     const markInteraction = () => { interacted = true; };
     const restoreScroll = () => {
       if (scroller && position && !searchQuery?.trim() && !focusRequest && !interacted) scroller.scrollTop = position.scroll;
+      const nextScrolled = (scroller?.scrollTop || 0) > 6;
+      if (nextScrolled !== lastScrolledRef.current) {
+        lastScrolledRef.current = nextScrolled;
+        onScrolledChangeRef.current?.(nextScrolled);
+      }
     };
     const frame = requestAnimationFrame(() => {
       restoreScroll();
@@ -629,6 +659,11 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
       savePosition(note.filePath, lastPosition.current);
     };
     const schedule = () => {
+      const nextScrolled = (scroller?.scrollTop || 0) > 6;
+      if (nextScrolled !== lastScrolledRef.current) {
+        lastScrolledRef.current = nextScrolled;
+        onScrolledChangeRef.current?.(nextScrolled);
+      }
       if (!editor.isDestroyed) {
         const { from, to } = editor.state.selection;
         lastPosition.current = { from, to, scroll: scroller?.scrollTop || 0 };
@@ -637,11 +672,15 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
       timer = setTimeout(persist, 180);
     };
     editor.on('selectionUpdate', schedule);
-    scroller?.addEventListener('scroll', schedule);
+    scroller?.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('beforeunload', persist);
     window.addEventListener('blur', persist);
     return () => {
       clearTimeout(timer); persist(); cancelAnimationFrame(frame);
+      if (lastScrolledRef.current) {
+        lastScrolledRef.current = false;
+        onScrolledChangeRef.current?.(false);
+      }
       editor.off('selectionUpdate', schedule);
       scroller?.removeEventListener('scroll', schedule);
       scroller?.removeEventListener('load', restoreScroll, true);
@@ -889,7 +928,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
           <button
             disabled={resolvingConflict}
             onClick={keepLocalVersion}
-            className="px-2 py-1 rounded font-medium bg-[var(--accent-color)] text-white hover:opacity-90 transition-opacity"
+            className="px-2.5 py-1 rounded-md font-medium bg-[var(--accent-color)] text-[var(--accent-on-solid)] hover:opacity-90 transition-opacity"
           >
             Keep my edits
           </button>
@@ -929,11 +968,11 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
           }} />
 
           {/* Note Title Input */}
-          <input
+          <textarea
             ref={titleInputRef}
-            type="text"
+            rows={1}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
             onBlur={() => void commitTitle()}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -948,7 +987,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
             placeholder="Title"
             aria-label="Note title"
             dir="auto"
-            className="editor-title-input w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-tertiary)] border-none focus:outline-none focus:ring-0 px-0"
+            className="editor-title-input w-full block bg-transparent text-[var(--text-primary)] placeholder-[var(--text-tertiary)] border-none focus:outline-none focus:ring-0 px-0 resize-none overflow-hidden"
           />
 
         </div>}
@@ -976,17 +1015,29 @@ export const Editor: React.FC<EditorProps> = ({
   smartTypography = true,
   autoSortTasks = false,
   focusRequest,
-  onFocusRequestHandled
+  onFocusRequestHandled,
+  onScrolledChange
 }) => {
   const [loadedData, setLoadedData] = useState<{
     filePath: string;
     markdown: string;
     variant: string;
   } | null>(null);
+  const [showLoading, setShowLoading] = useState(false);
 
   // TipTap fixes its extension list at construction, so a typography change needs a
   // rebuild. It is part of the identity of the loaded buffer for that reason.
   const variant = `typography:${smartTypography}`;
+  const isLoading = !!note && (!loadedData || loadedData.filePath !== note.filePath || loadedData.variant !== variant);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setShowLoading(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowLoading(true), 180);
+    return () => clearTimeout(timer);
+  }, [isLoading, note?.filePath]);
 
   useEffect(() => {
     if (!note?.filePath) {
@@ -1026,11 +1077,11 @@ export const Editor: React.FC<EditorProps> = ({
     );
   }
 
-  // Show note while loading
-  if (!loadedData || loadedData.filePath !== note.filePath || loadedData.variant !== variant) {
+  // Keep the canvas calm during fast note switches; only show loading text if a read is slow.
+  if (isLoading || !loadedData) {
     return (
       <div className="flex-1 h-full bg-[var(--editor-bg)] flex flex-col items-center justify-center p-8 text-center text-[var(--text-secondary)] select-none">
-        <div className="text-xs opacity-60">Loading note...</div>
+        {showLoading && <div className="text-xs opacity-60">Loading note…</div>}
       </div>
     );
   }
@@ -1056,6 +1107,7 @@ export const Editor: React.FC<EditorProps> = ({
       autoSortTasks={autoSortTasks}
       focusRequest={focusRequest}
       onFocusRequestHandled={onFocusRequestHandled}
+      onScrolledChange={onScrolledChange}
     />
   );
 };

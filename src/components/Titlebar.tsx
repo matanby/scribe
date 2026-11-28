@@ -22,6 +22,9 @@ interface TitlebarProps {
   showSidebar: boolean;
   onToggleSidebar: () => void;
   libraryWidth: number;
+  sidebarWidth?: number;
+  noteListWidth?: number;
+  editorScrolled?: boolean;
   toolbarRef: (element: HTMLDivElement | null) => void;
   searchInputRef?: React.RefObject<HTMLInputElement>;
   onGoBack?: () => void;
@@ -66,10 +69,46 @@ export const Titlebar: React.FC<TitlebarProps> = (props) => {
     ] : []),
     { label: props.isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode', icon: props.isDark ? Sun : Moon, run: props.onToggleTheme }
   ];
+  const resolvedSidebarWidth = props.showSidebar
+    ? (props.sidebarWidth ?? Math.min(200, Math.round(props.libraryWidth * 0.42)))
+    : 0;
+  const resolvedNoteListWidth = props.noteListWidth ?? Math.max(0, props.libraryWidth - resolvedSidebarWidth);
+  const compactNavigation = resolvedNoteListWidth < (props.showSidebar ? 265 : 340);
+
   return <header ref={headerRef} className={`app-titlebar titlebar-drag-region no-print ${documentMode ? 'document-titlebar' : ''}`}>
-    <div className={`library-toolbar ${props.libraryWidth < 380 ? 'compact-navigation' : ''}`} style={{ width: documentMode ? 'max(92px, calc(84px / var(--app-zoom, 1)))' : props.libraryWidth }}>
-      {!documentMode && <>
-        <button onClick={props.onToggleSidebar} className="chrome-button titlebar-no-drag" aria-label={props.showSidebar ? 'Hide folders' : 'Show folders'} title={`${props.showSidebar ? 'Hide' : 'Show'} Folders (⌘\\)`} aria-pressed={props.showSidebar}><PanelLeft size={18} /></button>
+    {!documentMode && <>
+      <div
+        className={`sidebar-toolbar ${!props.showSidebar ? 'is-collapsed' : ''}`}
+        style={{ width: resolvedSidebarWidth }}
+        aria-hidden={!props.showSidebar}
+      >
+        {props.showSidebar && (
+          <button
+            onClick={props.onToggleSidebar}
+            className="chrome-button titlebar-no-drag"
+            aria-label="Hide folders"
+            title="Hide Folders (⌘\)"
+            aria-pressed={true}
+          >
+            <PanelLeft size={18} />
+          </button>
+        )}
+      </div>
+      <div
+        className={`notelist-toolbar ${!props.showSidebar ? 'has-traffic-lights' : ''} ${compactNavigation ? 'compact-navigation' : ''}`}
+        style={{ width: resolvedNoteListWidth }}
+      >
+        {!props.showSidebar && (
+          <button
+            onClick={props.onToggleSidebar}
+            className="chrome-button titlebar-no-drag"
+            aria-label="Show folders"
+            title="Show Folders (⌘\)"
+            aria-pressed={false}
+          >
+            <PanelLeft size={18} />
+          </button>
+        )}
         <div className="navigation-history titlebar-no-drag">
           <button onClick={props.onGoBack} disabled={!props.canGoBack} className="chrome-button" aria-label="Back" title="Back (⌘[)"><ChevronLeft size={17} /></button>
           <button onClick={props.onGoForward} disabled={!props.canGoForward} className="chrome-button" aria-label="Forward" title="Forward (⌘])"><ChevronRight size={17} /></button>
@@ -85,9 +124,9 @@ export const Titlebar: React.FC<TitlebarProps> = (props) => {
           {props.searchQuery && <button onClick={() => { props.onSearchChange(''); props.searchInputRef?.current?.focus(); }} aria-label="Clear search"><X size={13} /></button>}
           {!props.searchQuery && <span className="search-shortcut" aria-hidden="true">⌥⌘F</span>}
         </div>
-      </>}
-    </div>
-    <div className="editor-toolbar">
+      </div>
+    </>}
+    <div className={`editor-toolbar ${props.editorScrolled ? 'is-scrolled' : ''}`}>
       <div ref={props.toolbarRef} id="editor-toolbar-slot" className="editor-toolbar-slot" />
       {documentMode && <span className="document-name" dir="auto" title={props.documentPath}>{props.documentTitle}</span>}
       <div className={`save-status ${saveFailed ? 'save-status-error' : ''}`} role="status" aria-live="polite" title={props.lastSavedText || 'All changes saved'}>

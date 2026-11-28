@@ -1,10 +1,11 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import { FolderNode, NoteMeta, SortMode } from '../types';
 import { 
   FileText, 
   Pin, 
   ArrowUpDown, 
   Check, 
+  ChevronRight,
   List,
   Folder,
   MoreHorizontal, SquarePen, Search
@@ -118,6 +119,17 @@ export const NoteList: React.FC<NoteListProps> = ({
 }) => {
   const noteRefs = useRef(new Map<string, HTMLDivElement>());
   const listRef = useRef<HTMLDivElement>(null);
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(() => {
+    try { return localStorage.getItem('scribe_pinned_collapsed') === 'true'; }
+    catch { return false; }
+  });
+  const togglePinnedCollapsed = () => {
+    setPinnedCollapsed(prev => {
+      const next = !prev;
+      try { localStorage.setItem('scribe_pinned_collapsed', String(next)); } catch {}
+      return next;
+    });
+  };
 
   const handleContextMenu = async (note: NoteMeta, e: React.MouseEvent, position?: { x: number; y: number }) => {
     const trigger = e.currentTarget as HTMLElement;
@@ -260,9 +272,9 @@ export const NoteList: React.FC<NoteListProps> = ({
 
   // Navigate the visible order, including the pinned section and date groups.
   const orderedNotes = useMemo(() => [
-    ...pinnedNotes,
+    ...(pinnedCollapsed ? [] : pinnedNotes),
     ...groupedNotes.flatMap(group => group.notes)
-  ], [pinnedNotes, groupedNotes]);
+  ], [pinnedNotes, pinnedCollapsed, groupedNotes]);
   const tabStop = orderedNotes.find(note => note.id === selectedNoteId || note.filePath === selectedNoteId) || orderedNotes[0];
 
   const handleNoteKeyDown = (note: NoteMeta, event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -316,17 +328,17 @@ export const NoteList: React.FC<NoteListProps> = ({
           e.dataTransfer.effectAllowed = 'move';
         }}
         title={compact ? `${note.title || 'Untitled Note'}${note.folder ? ` · ${note.folder}` : ''} · ${displayDate}` : undefined}
-        className={`note-list-row group relative px-3.5 rounded-lg ${compact ? 'py-2.5' : 'py-3'} cursor-pointer transition-colors duration-150 select-none ${
+        className={`note-list-row group relative px-3.5 rounded-lg ${compact ? 'py-2' : 'py-2.5'} cursor-pointer transition-colors duration-150 select-none ${
           isSelected
             ? 'bg-[var(--card-active)] text-[var(--text-primary)]'
             : 'hover:bg-[var(--card-hover)] text-[var(--text-primary)]'
         }`}
       >
         {/* Note Title & Action icons */}
-        <div className={`flex items-start justify-between gap-1.5 ${compact ? '' : 'mb-1'}`}>
+        <div className="flex items-center justify-between gap-1.5 h-[22px]">
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
             {isPinned && !isTrash && (
-              <Pin size={10.5} className="text-[var(--accent-color)] shrink-0 fill-[var(--accent-color)]" />
+              <Pin size={10.5} className="text-[var(--accent-ink)] shrink-0 fill-[var(--accent-color)]" />
             )}
             {note.isFolder && (
               <Folder size={11} className="text-[var(--text-secondary)] shrink-0" />
@@ -340,98 +352,137 @@ export const NoteList: React.FC<NoteListProps> = ({
             </h3>
           </div>
           
-          {isSelected && (
-            <button
-              type="button"
-              aria-label={`Actions for ${note.title || 'Untitled Note'}`}
-              aria-haspopup="menu"
-              title="Note actions"
-              draggable={false}
-              onClick={event => {
-                const bounds = event.currentTarget.getBoundingClientRect();
-                void handleContextMenu(note, event, { x: bounds.left, y: bounds.bottom + 4 });
-              }}
-              className="shrink-0 p-1 min-w-6 min-h-6 rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-            >
-              <MoreHorizontal size={14} />
-            </button>
-          )}
+          <div className="flex items-center gap-1 shrink-0">
+            {compact && !searchQuery.trim() && (
+              <time
+                dateTime={new Date(note.modifiedAt).toISOString()}
+                className="text-[11px] text-[var(--text-secondary)] tabular-nums"
+              >
+                {displayDate}
+              </time>
+            )}
+            <div className="w-6 h-5 flex items-center justify-center shrink-0">
+              {isSelected && (
+                <button
+                  type="button"
+                  aria-label={`Actions for ${note.title || 'Untitled Note'}`}
+                  aria-haspopup="menu"
+                  title="Note actions"
+                  draggable={false}
+                  onClick={event => {
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    void handleContextMenu(note, event, { x: bounds.left, y: bounds.bottom + 4 });
+                  }}
+                  className="w-6 h-5 flex items-center justify-center rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                >
+                  <MoreHorizontal size={14} />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Note Metadata & Snippet */}
+        {/* Classic Apple Notes Inline Date + Snippet */}
         {!compact && !searchQuery.trim() && (
-          <div className="text-[12px] text-[var(--text-secondary)]">
-            {note.snippet && (
-              <p dir="auto" className="text-start line-clamp-2 text-[12px] leading-relaxed">
-                {note.snippet}
-              </p>
-            )}
+          <div className="flex items-baseline gap-2 mt-0.5 min-w-0">
+            <time
+              dateTime={new Date(note.modifiedAt).toISOString()}
+              className="shrink-0 text-[11.5px] font-medium text-[var(--text-primary)]/75 tabular-nums"
+            >
+              {displayDate}
+            </time>
+            <p dir="auto" className="text-start truncate flex-1 text-[12px] text-[var(--text-secondary)]">
+              {note.snippet || 'No additional text'}
+            </p>
           </div>
         )}
 
         {searchQuery.trim() && (searchExcerpts?.get(note.filePath) || note.snippet) && (
-          <p dir="auto" className="text-start text-xs leading-relaxed text-[var(--text-secondary)] mt-1.5 line-clamp-3">
+          <p dir="auto" className="text-start text-xs leading-relaxed text-[var(--text-secondary)] mt-1 line-clamp-2">
             {highlightExcerpt(searchExcerpts?.get(note.filePath) || note.snippet, searchQuery.trim())}
           </p>
         )}
 
-        {/* Subfolder label if applicable */}
-        {!compact && <div className="note-row-metadata">
-          <time dateTime={new Date(note.modifiedAt).toISOString()}>{displayDate}</time>
-          {showFolderLabels && note.folder && note.folder !== '/' && note.folder !== 'Trash' && <span className="flex items-center gap-1 min-w-0">
-            <Folder size={11} className="shrink-0" />
+        {/* Subfolder label in All Notes / Search */}
+        {!compact && !searchQuery.trim() && showFolderLabels && note.folder && note.folder !== '/' && note.folder !== 'Trash' && (
+          <div className="flex items-center gap-1 mt-1 text-[11px] text-[var(--text-tertiary)] min-w-0">
+            <Folder size={10.5} className="shrink-0 opacity-80" />
             <span className="truncate" dir="auto">{note.folder}</span>
-          </span>}
-        </div>}
+          </div>
+        )}
+
+        {/* Search metadata row */}
+        {searchQuery.trim() && (
+          <div className="note-row-metadata">
+            <time dateTime={new Date(note.modifiedAt).toISOString()}>{displayDate}</time>
+            {showFolderLabels && note.folder && note.folder !== '/' && note.folder !== 'Trash' && (
+              <span className="flex items-center gap-1 min-w-0">
+                <Folder size={11} className="shrink-0" />
+                <span className="truncate" dir="auto">{note.folder}</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>
     );
   };
 
   return (
-    <div className="w-full h-full bg-[var(--notelist-bg)] border-r border-[var(--border-color)] flex flex-col shrink-0 select-none backdrop-blur-2xl">
-      {/* Header bar: Sort Selector & Trash Info */}
+    <div className="w-full h-full bg-[var(--notelist-bg)] border-r border-[var(--pane-divider)] flex flex-col shrink-0 select-none">
+      {/* Unified Header: Folder Title, Count & Actions */}
       <div className="note-list-heading">
-        <div className="min-w-0"><h1 dir="auto" className="truncate text-start text-lg font-semibold tracking-tight" title={currentFolder}>{searchQuery.trim() ? 'Search' : currentFolder}</h1>
-          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5" role="status" aria-live="polite">{isSearching ? 'Searching notes…' : searchError ? 'Search unavailable · title matches shown' : `${notes.length} ${searchQuery.trim() ? (notes.length === 1 ? 'result' : 'results') : (notes.length === 1 ? 'note' : 'notes')}`}</p>
+        <div className="min-w-0 flex-1">
+          <h1 dir="auto" className="truncate text-start text-[17px] font-semibold tracking-tight leading-tight" title={currentFolder}>
+            {searchQuery.trim() ? 'Search' : currentFolder}
+          </h1>
+          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 tabular-nums truncate" role="status" aria-live="polite">
+            {isSearching
+              ? 'Searching notes…'
+              : searchError
+              ? 'Search unavailable · title matches shown'
+              : `${notes.length} ${searchQuery.trim() ? (notes.length === 1 ? 'result' : 'results') : (notes.length === 1 ? 'note' : 'notes')}`}
+          </p>
         </div>
-        {!isTrash && <button onClick={onNewNote} className="chrome-button text-[var(--accent-color)]" aria-label="New note" title="New Note (⌘N)"><SquarePen size={18} /></button>}
-      </div>
-      {searchQuery.trim() && !isTrash && <div className="search-scope" role="group" aria-label="Search scope">
-        <button aria-pressed={searchScope === 'all'} onClick={() => onSearchScopeChange('all')}>All Notes</button>
-        {canSearchFolder && <button aria-pressed={searchScope === 'folder'} onClick={() => onSearchScopeChange('folder')}>This Folder</button>}
-      </div>}
-      <div className="note-list-options">
-        <span className="text-[11px] text-[var(--text-secondary)]">{searchQuery.trim() ? (isTrash ? 'Recently Deleted' : searchScope === 'all' ? 'Across your library' : currentFolder) : 'Notes'}</span>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             onClick={onToggleCompact}
             aria-label="Compact view"
             aria-pressed={compact}
             title={compact ? 'Show note previews' : 'Compact view: hide note previews'}
-            className={`chrome-button ${compact ? 'bg-[var(--accent-light)] text-[var(--accent-color)]' : 'text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10'}`}
+            className={`chrome-button ${compact ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' : 'text-[var(--text-secondary)]'}`}
           >
-            <List size={13} />
+            <List size={14} />
           </button>
           {isTrash ? (
             onEmptyTrash && notes.length > 0 && (
               <button
                 onClick={onEmptyTrash}
-                className="text-[10.5px] text-red-500 hover:underline font-medium"
+                className="px-2 py-1 rounded-md text-[11px] text-red-500 hover:bg-red-500/10 font-medium transition-colors"
               >
                 Empty Trash
               </button>
             )
           ) : (
-            <Popover label="Sort notes" align="right" triggerClassName="chrome-button" trigger={<ArrowUpDown size={14} />}>
-              {close => <>
-                <p className="px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)]">Sort notes by</p>
-                {sortOptions.map(option => <button key={option.id} className="menu-item" aria-pressed={sortMode === option.id} onClick={() => { onSortChange(option.id); close(); }}><span>{option.label}</span>{sortMode === option.id && <Check size={14} />}</button>)}
-              </>}
-            </Popover>
+            <>
+              <Popover label="Sort notes" align="right" triggerClassName="chrome-button" trigger={<ArrowUpDown size={14} />}>
+                {close => <>
+                  <p className="px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)]">Sort notes by</p>
+                  {sortOptions.map(option => <button key={option.id} className="menu-item" aria-pressed={sortMode === option.id} onClick={() => { onSortChange(option.id); close(); }}><span>{option.label}</span>{sortMode === option.id && <Check size={14} />}</button>)}
+                </>}
+              </Popover>
+              <button onClick={onNewNote} className="chrome-button text-[var(--accent-ink)]" aria-label="New note" title="New Note (⌘N)">
+                <SquarePen size={17} />
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {searchQuery.trim() && !isTrash && <div className="search-scope" role="group" aria-label="Search scope">
+        <button aria-pressed={searchScope === 'all'} onClick={() => onSearchScopeChange('all')}>All Notes</button>
+        {canSearchFolder && <button aria-pressed={searchScope === 'folder'} onClick={() => onSearchScopeChange('folder')}>This Folder</button>}
+      </div>}
 
       {/* Note Cards List with Apple Notes Section Headers */}
       <div ref={listRef} role="list" aria-label="Notes. Use arrow keys to browse and Enter to edit." className="flex-1 overflow-y-auto px-2 py-1.5 space-y-2">
@@ -448,26 +499,37 @@ export const NoteList: React.FC<NoteListProps> = ({
           </div>
         ) : (
           <>
-            {/* Pinned Section */}
+            {/* Collapsible Pinned Section */}
             {pinnedNotes.length > 0 && (
-              <div className="space-y-1">
-                <div className="px-2.5 pt-1 text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <Pin size={10.5} className="fill-[var(--accent-color)]" />
-                  <span>Pinned</span>
-                </div>
-                <div className="space-y-0.5">
-                  {pinnedNotes.map(renderNoteCard)}
-                </div>
+              <div className="pb-1 border-b border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={togglePinnedCollapsed}
+                  aria-expanded={!pinnedCollapsed}
+                  className="w-full px-2.5 py-1 text-[11.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-between transition-colors rounded-md"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ChevronRight size={11} className={`transition-transform duration-150 ${pinnedCollapsed ? 'rotate-0' : 'rotate-90'}`} />
+                    <Pin size={10.5} className="text-[var(--accent-ink)] fill-[var(--accent-color)]" />
+                    <span>Pinned</span>
+                  </span>
+                  <span className="text-[10.5px] font-normal tabular-nums opacity-75">{pinnedNotes.length}</span>
+                </button>
+                {!pinnedCollapsed && (
+                  <div>
+                    {pinnedNotes.map(renderNoteCard)}
+                  </div>
+                )}
               </div>
             )}
 
             {/* Timeframe Grouped Sections */}
             {groupedNotes.map(group => (
-              <div key={group.title} className="space-y-1">
-                <div className="px-2.5 pt-1.5 text-xs font-semibold text-[var(--text-secondary)] flex items-center justify-between">
+              <div key={group.title} className="space-y-0.5">
+                <div className="px-2.5 pt-1.5 pb-0.5 text-[11.5px] font-semibold text-[var(--text-secondary)] flex items-center justify-between">
                   <span>{group.title}</span>
                 </div>
-                <div className="space-y-0.5">
+                <div>
                   {group.notes.map(renderNoteCard)}
                 </div>
               </div>

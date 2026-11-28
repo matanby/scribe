@@ -150,24 +150,23 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
   return (
     <div 
-      className={`find-replace-bar no-print absolute top-3 right-3 max-w-[calc(100%-24px)] z-30 flex flex-col bg-[var(--editor-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-xl rounded-lg p-1.5 transition-all text-xs select-none ${
+      className={`find-replace-bar no-print absolute top-3 right-3 max-w-[calc(100%-24px)] z-30 flex flex-col bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-xl rounded-xl p-1.5 transition-all text-xs select-none ${
         isOpen ? 'block animate-in fade-in duration-100' : 'hidden'
       }`}
     >
-      <div className="px-2 pt-1 pb-2 text-[11px] font-medium text-[var(--text-secondary)]">Find in this note</div>
       {/* Top Search Row */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1">
         <button
           onClick={() => { setShowReplace(!showReplace); if (!showReplace) setTimeout(() => replaceInputRef.current?.focus(), 0); }}
           aria-label="Show replacement controls" aria-expanded={showReplace}
-          className={`p-1 rounded-md transition-colors ${
+          className={`p-1.5 rounded-lg transition-colors ${
             showReplace 
-              ? 'bg-[var(--accent-color)]/20 text-[var(--accent-color)]' 
+              ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' 
               : 'text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10'
           }`}
-          title="Toggle Replace (⌘⇧F)"
+          title="Replace (⌘⇧F)"
         >
-          <span className="flex items-center gap-1"><ChevronRight size={13} className={`transition-transform duration-150 ${showReplace ? 'rotate-90' : ''}`} /><span>Replace</span></span>
+          <ChevronRight size={13} className={`transition-transform duration-150 ${showReplace ? 'rotate-90' : ''}`} />
         </button>
 
         <div className="relative flex items-center">
@@ -177,21 +176,21 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
             value={searchTerm}
             onChange={(e) => handleSearchChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            aria-label="Find in note" placeholder="Find in note (⌘F)…"
-            dir="auto" className="w-40 min-w-0 pl-2 pr-14 py-1 rounded-lg bg-black/5 dark:bg-white/5 border border-transparent focus:border-[var(--accent-color)] focus:bg-transparent text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none text-xs"
+            aria-label="Find in note" placeholder="Find in note…"
+            dir="auto" className="w-44 min-w-0 pl-2.5 pr-16 py-1 rounded-lg bg-black/[0.05] dark:bg-white/[0.07] border border-transparent focus:border-[var(--accent-border)] focus:bg-[var(--editor-bg)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none text-xs transition-colors"
           />
           {searchTerm && (
-            <span className="absolute right-2 text-[10px] text-[var(--text-secondary)] pointer-events-none">
-              {resultsCount > 0 ? `${currentIndex}/${resultsCount}` : '0/0'}
+            <span className="absolute right-2 text-[10.5px] text-[var(--text-secondary)] pointer-events-none tabular-nums">
+              {resultsCount > 0 ? `${currentIndex} of ${resultsCount}` : '0'}
             </span>
           )}
         </div>
 
         <button
           onClick={handleToggleCase}
-          className={`p-1 rounded-md transition-colors ${
+          className={`p-1.5 rounded-lg transition-colors ${
             caseSensitive 
-              ? 'bg-[var(--accent-color)] text-white shadow-xs' 
+              ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs' 
               : 'text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10'
           }`}
           title="Match Case" aria-label="Match case" aria-pressed={caseSensitive}
@@ -202,7 +201,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
         <button
           onClick={handlePrevious}
           disabled={resultsCount === 0}
-          className="p-1 rounded-md text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+          className="p-1.5 rounded-lg text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
           title="Previous Match (Shift+Enter)" aria-label="Previous match"
         >
           <ChevronUp size={14} />
@@ -211,7 +210,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
         <button
           onClick={handleNext}
           disabled={resultsCount === 0}
-          className="p-1 rounded-md text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+          className="p-1.5 rounded-lg text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
           title="Next Match (Enter)" aria-label="Next match"
         >
           <ChevronDown size={14} />
@@ -221,7 +220,7 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
         <button
           onClick={() => { onClose(); editor?.commands.focus(undefined, { scrollIntoView: false }); }}
-          className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+          className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           title="Close (Esc)" aria-label="Close find"
         >
           <X size={14} />
@@ -230,8 +229,8 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
 
       {/* Expandable Replace Row */}
       {showReplace && (
-        <div className="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-[var(--border-color)] animate-in fade-in duration-100">
-          <span className="w-5" />
+        <div className="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-[var(--border-subtle)] animate-in fade-in duration-100">
+          <span className="w-6 shrink-0" />
           <input
             ref={replaceInputRef}
             type="text"
@@ -247,17 +246,17 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
                 e.preventDefault();
                 e.stopPropagation();
                 onClose();
-      editor?.commands.focus(undefined, { scrollIntoView: false });
+                editor?.commands.focus(undefined, { scrollIntoView: false });
               }
             }}
             aria-label="Replace with" placeholder="Replace with…"
-            dir="auto" className="w-40 min-w-0 pl-2 pr-14 py-1 rounded-lg bg-black/5 dark:bg-white/5 border border-transparent focus:border-[var(--accent-color)] focus:bg-transparent text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none text-xs"
+            dir="auto" className="w-44 min-w-0 pl-2.5 pr-2 py-1 rounded-lg bg-black/[0.05] dark:bg-white/[0.07] border border-transparent focus:border-[var(--accent-border)] focus:bg-[var(--editor-bg)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none text-xs transition-colors"
           />
 
           <button
             onClick={handleReplace}
             disabled={resultsCount === 0}
-            className="px-2 py-1 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-[var(--text-primary)] disabled:opacity-30 disabled:pointer-events-none text-[11px] font-medium transition-colors"
+            className="px-2.5 py-1 rounded-lg bg-black/[0.05] dark:bg-white/[0.09] hover:bg-black/10 dark:hover:bg-white/15 text-[var(--text-primary)] disabled:opacity-30 disabled:pointer-events-none text-[11px] font-medium transition-colors"
           >
             Replace
           </button>
@@ -265,15 +264,15 @@ export const FindReplaceBar: React.FC<FindReplaceBarProps> = ({
           <button
             onClick={handleReplaceAll}
             disabled={resultsCount === 0}
-            className="px-2 py-1 rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-[var(--text-primary)] disabled:opacity-30 disabled:pointer-events-none text-[11px] font-medium transition-colors"
+            className="px-2.5 py-1 rounded-lg bg-black/[0.05] dark:bg-white/[0.09] hover:bg-black/10 dark:hover:bg-white/15 text-[var(--text-primary)] disabled:opacity-30 disabled:pointer-events-none text-[11px] font-medium transition-colors"
           >
-            Replace All
+            All
           </button>
         </div>
       )}
-      {replacementCount !== null && <div role="status" className="flex items-center justify-between gap-4 px-2 pt-2 pb-1 text-[var(--text-secondary)]">
+      {replacementCount !== null && <div role="status" className="flex items-center justify-between gap-4 px-2 pt-1.5 pb-0.5 text-[11px] text-[var(--text-secondary)]">
         <span>Replaced {replacementCount} {replacementCount === 1 ? 'match' : 'matches'}</span>
-        <button className="text-[var(--accent-color)] hover:underline" onClick={() => { editor?.commands.undo(); setReplacementCount(null); }}>Undo</button>
+        <button className="text-[var(--accent-ink)] font-medium hover:underline" onClick={() => { editor?.commands.undo(); setReplacementCount(null); }}>Undo</button>
       </div>}
     </div>
   );

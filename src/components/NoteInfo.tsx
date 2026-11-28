@@ -10,9 +10,12 @@ interface NoteInfoProps {
   onSelectFolder?: (path: string) => void;
 }
 
-const formatDate = (timestamp: number) => new Date(timestamp).toLocaleString([], {
-  year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-});
+const formatDate = (timestamp: number) => {
+  const d = new Date(timestamp);
+  const datePart = d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+  const timePart = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return `${datePart} at ${timePart}`;
+};
 
 export const NoteInfo: React.FC<NoteInfoProps> = ({ note, wordCount, onSelectFolder, onHistory }) => {
   const folder = note.folder && note.folder !== '/' ? note.folder : 'All Notes';

@@ -28,7 +28,7 @@ export const RenameDocument: React.FC<{ note: NoteMeta; onRename: (path: string,
         <div className="flex items-center gap-2 mt-1.5"><input ref={input} disabled={busy} value={title} onChange={event => setTitle(event.target.value)} className="flex-1 min-w-0 px-3 py-2 rounded-md border border-[var(--border-color)] bg-transparent text-sm text-[var(--text-primary)]" /><span>{extension}</span></div>
       </label>
       {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
-      <div className="flex justify-end gap-2 mt-5"><button type="button" disabled={busy} onClick={onClose} className="px-3 py-2 rounded-md text-xs hover:bg-black/5 dark:hover:bg-white/10">Cancel</button><button type="submit" disabled={busy || !title.trim()} className="px-3 py-2 rounded-md text-xs font-medium bg-[var(--accent-color)] text-black disabled:opacity-40">{busy ? 'Renaming…' : 'Rename'}</button></div>
+      <div className="flex justify-end gap-2 mt-5"><button type="button" disabled={busy} onClick={onClose} className="px-3 py-2 rounded-md text-xs hover:bg-black/5 dark:hover:bg-white/10">Cancel</button><button type="submit" disabled={busy || !title.trim()} className="px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--accent-color)] text-[var(--accent-on-solid)] disabled:opacity-40">{busy ? 'Renaming…' : 'Rename'}</button></div>
     </form>
   </div>;
 };

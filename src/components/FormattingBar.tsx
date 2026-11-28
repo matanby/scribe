@@ -52,11 +52,12 @@ export const FormattingBar: React.FC<FormattingBarProps> = ({ editor, onAttach, 
     : editor.isActive('taskList') ? 'Checklist' : editor.isActive('bulletList') ? 'Bullets' : editor.isActive('orderedList') ? 'Numbered'
     : editor.isActive('codeBlock') ? 'Monospaced' : editor.isActive('paragraph') ? 'Body' : 'Mixed styles';
 
-  const paragraphStyles: Action[] = [
-    { label: 'Title', shortcut: '⌘⌥1', active: editor.isActive('heading', { level: 1 }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 1 }).run(); } },
-    { label: 'Heading', shortcut: '⌘⌥2', active: editor.isActive('heading', { level: 2 }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 2 }).run(); } },
-    { label: 'Subheading', shortcut: '⌘⌥3', active: editor.isActive('heading', { level: 3 }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 3 }).run(); } },
-    { label: 'Body', shortcut: '⌘⌥0', active: editor.isActive('paragraph') && !['taskList', 'bulletList', 'orderedList', 'codeBlock'].some(type => editor.isActive(type)), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setParagraph().run(); } }
+  interface ParagraphStyle extends Action { sampleClass: string }
+  const paragraphStyles: ParagraphStyle[] = [
+    { label: 'Title', shortcut: '⌘⌥1', sampleClass: 'text-[17px] font-bold tracking-tight', active: editor.isActive('heading', { level: 1 }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 1 }).run(); } },
+    { label: 'Heading', shortcut: '⌘⌥2', sampleClass: 'text-[14.5px] font-semibold tracking-tight', active: editor.isActive('heading', { level: 2 }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 2 }).run(); } },
+    { label: 'Subheading', shortcut: '⌘⌥3', sampleClass: 'text-[13px] font-semibold', active: editor.isActive('heading', { level: 3 }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 3 }).run(); } },
+    { label: 'Body', shortcut: '⌘⌥0', sampleClass: 'text-[12.5px] font-normal', active: editor.isActive('paragraph') && !['taskList', 'bulletList', 'orderedList', 'codeBlock'].some(type => editor.isActive(type)), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setParagraph().run(); } }
   ];
   const inlineStyles: Action[] = [
     { label: 'Bold', icon: Bold, shortcut: '⌘B', active: editor.isActive('bold'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleBold().run(); } },
@@ -71,10 +72,10 @@ export const FormattingBar: React.FC<FormattingBarProps> = ({ editor, onAttach, 
     { label: 'Numbered List', icon: ListOrdered, active: editor.isActive('orderedList'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleOrderedList().run(); } },
     { label: 'Monospaced', icon: Code, active: editor.isActive('codeBlock'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleCodeBlock().run(); } }
   ];
-  const directions: Action[] = [
-    { label: 'Automatic', active: editor.isActive('paragraph', { directionOverride: null }) || editor.isActive('heading', { directionOverride: null }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setTextDirection('auto').run(); } },
-    { label: 'Right to left', active: editor.isActive({ directionOverride: 'rtl' }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setTextDirection('rtl').run(); } },
-    { label: 'Left to right', active: editor.isActive({ directionOverride: 'ltr' }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setTextDirection('ltr').run(); } }
+  const directions: { label: string; short: string; active: boolean; run: () => void }[] = [
+    { label: 'Automatic', short: 'Auto', active: editor.isActive('paragraph', { directionOverride: null }) || editor.isActive('heading', { directionOverride: null }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setTextDirection('auto').run(); } },
+    { label: 'Left to right', short: 'LTR', active: editor.isActive({ directionOverride: 'ltr' }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setTextDirection('ltr').run(); } },
+    { label: 'Right to left', short: 'RTL', active: editor.isActive({ directionOverride: 'rtl' }), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).setTextDirection('rtl').run(); } }
   ];
   const inserts: Action[] = [
     { label: 'Image or File…', icon: Plus, run: onAttach },
@@ -108,13 +109,73 @@ export const FormattingBar: React.FC<FormattingBarProps> = ({ editor, onAttach, 
     <div role="group" aria-label="Note formatting" className="formatting-bar no-print"
       onPointerDownCapture={event => { if (event.currentTarget.contains(event.target as Node)) selection.remember(); }} onKeyDownCapture={event => { if (event.currentTarget.contains(event.target as Node) && ['Enter', ' ', 'ArrowDown'].includes(event.key)) selection.remember(); }}>
       <div className="flex items-center gap-1">
-        <Popover label="Text style and formatting" onOpenChange={open => { if (open) selection.remember(); }} triggerClassName={toolbarButton}
+        <Popover label="Text style and formatting" onOpenChange={open => { if (open) selection.remember(); }} triggerClassName={toolbarButton} panelClassName="!w-[258px]"
           trigger={<><span className="text-[15px] font-medium">Aa</span><span className="formatting-style-label">{currentStyle}</span><ChevronDown size={11} /></>}>
-          {close => <><Actions beforeRun={selection.restore} actions={paragraphStyles} close={close} /><Divider /><Actions beforeRun={selection.restore} actions={inlineStyles} close={close} /><Divider /><Actions beforeRun={selection.restore} actions={listStyles} close={close} /><Divider /><div className="px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">Text direction</div><Actions beforeRun={selection.restore} actions={directions} close={close} /></>}
+          {close => <div className="space-y-1.5">
+            <div>
+              {paragraphStyles.map(({ label, shortcut, active, sampleClass, run }) => (
+                <button key={label} type="button" aria-pressed={active} onClick={() => { close(); selection.restore(); run(); }}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors ${
+                    active ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.08]'
+                  }`}>
+                  <span className={`flex-1 leading-tight ${sampleClass}`}>{label}</span>
+                  {active && <Check size={13} aria-hidden="true" className="shrink-0" />}
+                  {shortcut && <span className="text-[10.5px] text-[var(--text-secondary)] tabular-nums">{shortcut}</span>}
+                </button>
+              ))}
+            </div>
+            <Divider />
+            <div className="grid grid-cols-5 gap-0.5 p-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.06]" role="group" aria-label="Text formatting">
+              {inlineStyles.map(({ label, icon: Icon, shortcut, active, run }) => (
+                <button key={label} type="button" aria-pressed={active} aria-label={label}
+                  title={shortcut ? `${label} (${shortcut})` : label}
+                  onClick={() => { close(); selection.restore(); run(); }}
+                  className={`flex items-center justify-center py-1.5 rounded-md transition-all ${
+                    active
+                      ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
+                      : 'text-[var(--text-primary)] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                  }`}>
+                  <span className="sr-only">{label}</span>
+                  {Icon && <Icon size={14} aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.06]" role="group" aria-label="Lists and blocks">
+              {listStyles.map(({ label, icon: Icon, active, run }) => (
+                <button key={label} type="button" aria-pressed={active} aria-label={label} title={label}
+                  onClick={() => { close(); selection.restore(); run(); }}
+                  className={`flex items-center justify-center py-1.5 rounded-md transition-all ${
+                    active
+                      ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
+                      : 'text-[var(--text-primary)] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                  }`}>
+                  <span className="sr-only">{label}</span>
+                  {Icon && <Icon size={14} aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+            <Divider />
+            <div className="pt-0.5">
+              <div className="px-1.5 pb-1 text-[10.5px] font-medium text-[var(--text-secondary)]">Text direction</div>
+              <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.06]" role="group" aria-label="Text direction">
+                {directions.map(({ label, short, active, run }) => (
+                  <button key={label} type="button" aria-pressed={active} title={label}
+                    onClick={() => { close(); selection.restore(); run(); }}
+                    className={`py-1 rounded-md text-[11px] font-medium transition-all ${
+                      active
+                        ? 'bg-[var(--editor-bg)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}>
+                    {short}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>}
         </Popover>
         <button type="button" aria-label="Checklist" aria-pressed={editor.isActive('taskList')} title="Checklist (⌘⇧C)"
           onClick={() => { selection.restore(); editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run(); }}
-          className={`${toolbarButton} ${editor.isActive('taskList') ? 'bg-[var(--accent-light)] text-[var(--accent-color)]' : ''}`}>
+          className={`${toolbarButton} ${editor.isActive('taskList') ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' : ''}`}>
           <CheckSquare size={16} />
         </button>
         <ChecklistOptions editor={editor} noteFilePath={noteFilePath} beforeRun={selection.restore} />

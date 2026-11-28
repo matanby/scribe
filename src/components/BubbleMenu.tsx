@@ -39,7 +39,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         maxWidth: 'none',
         offset: [0, 8]
       }}
-      className="bubble-formatting-menu flex flex-nowrap whitespace-nowrap items-center gap-0.5 p-1 rounded-lg bg-[var(--editor-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl z-50 select-none shrink-0"
+      className="bubble-formatting-menu flex flex-nowrap whitespace-nowrap items-center gap-0.5 p-1 rounded-xl bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-xl z-50 select-none shrink-0"
     >
       <div className="contents" onMouseDown={event => { if (event.button === 0) event.preventDefault(); }}>
       {/* Inline Formatting */}
@@ -47,7 +47,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleBold().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('bold')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Bold (⌘B)" aria-label="Bold" aria-pressed={editor.isActive('bold')}
@@ -59,7 +59,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleItalic().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('italic')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Italic (⌘I)" aria-label="Italic" aria-pressed={editor.isActive('italic')}
@@ -71,7 +71,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => (editor.chain().focus(undefined, { scrollIntoView: false }) as any).toggleUnderline().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('underline')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Underline (⌘U)" aria-label="Underline" aria-pressed={editor.isActive('underline')}
@@ -83,7 +83,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleStrike().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('strike')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Strikethrough" aria-label="Strikethrough" aria-pressed={editor.isActive('strike')}
@@ -95,7 +95,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => (editor.chain().focus(undefined, { scrollIntoView: false }) as any).toggleHighlight({ color: '#fde047' }).run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('highlight')
-            ? 'bg-yellow-400 text-black shadow-xs'
+            ? 'bg-yellow-300 text-[#1C1C1E] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Highlight" aria-label="Highlight" aria-pressed={editor.isActive('highlight')}
@@ -110,7 +110,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 1 }).run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('heading', { level: 1 })
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Title" aria-label="Title" aria-pressed={editor.isActive('heading', { level: 1 })}
@@ -122,7 +122,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleHeading({ level: 2 }).run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('heading', { level: 2 })
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Heading" aria-label="Heading" aria-pressed={editor.isActive('heading', { level: 2 })}
@@ -134,7 +134,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('taskList')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Checklist" aria-label="Checklist" aria-pressed={editor.isActive('taskList')}
@@ -146,7 +146,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleBulletList().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('bulletList')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Bullet List" aria-label="Bullet List" aria-pressed={editor.isActive('bulletList')}
@@ -158,7 +158,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleBlockquote().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('blockquote')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Quote" aria-label="Quote" aria-pressed={editor.isActive('blockquote')}
@@ -170,7 +170,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={() => editor.chain().focus(undefined, { scrollIntoView: false }).toggleCode().run()}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('code')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Code" aria-label="Code" aria-pressed={editor.isActive('code')}
@@ -185,7 +185,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         onClick={onEditLink}
         className={`p-1.5 rounded-lg text-xs transition-all shrink-0 ${
           editor.isActive('link')
-            ? 'bg-[var(--accent-color)] text-white shadow-xs'
+            ? 'bg-[var(--accent-color)] text-[var(--accent-on-solid)] shadow-xs'
             : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
         }`}
         title="Edit Link (⌘K)" aria-label="Edit link"

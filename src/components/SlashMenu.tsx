@@ -42,56 +42,56 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ editor, onInsertTable }) =
       id: 'title',
       title: 'Title',
       subtitle: 'Large page title',
-      icon: <Heading1 size={15} className="text-amber-500" />,
+      icon: <Heading1 size={15} />,
       action: (ed) => ed.chain().focus().toggleHeading({ level: 1 }).run()
     },
     {
       id: 'heading',
       title: 'Heading',
       subtitle: 'Section heading',
-      icon: <Heading2 size={15} className="text-amber-500" />,
+      icon: <Heading2 size={15} />,
       action: (ed) => ed.chain().focus().toggleHeading({ level: 2 }).run()
     },
     {
       id: 'subheading',
       title: 'Subheading',
       subtitle: 'Subsection heading',
-      icon: <Heading3 size={15} className="text-amber-500" />,
+      icon: <Heading3 size={15} />,
       action: (ed) => ed.chain().focus().toggleHeading({ level: 3 }).run()
     },
     {
       id: 'checklist',
       title: 'Checklist',
       subtitle: 'Track tasks with checkboxes',
-      icon: <CheckSquare size={15} className="text-emerald-500" />,
+      icon: <CheckSquare size={15} />,
       action: (ed) => ed.chain().focus().toggleTaskList().run()
     },
     {
       id: 'bullet-list',
       title: 'Bulleted List',
       subtitle: 'Create a simple bulleted list',
-      icon: <List size={15} className="text-blue-500" />,
+      icon: <List size={15} />,
       action: (ed) => ed.chain().focus().toggleBulletList().run()
     },
     {
       id: 'ordered-list',
       title: 'Numbered List',
       subtitle: 'Create an ordered list',
-      icon: <ListOrdered size={15} className="text-blue-500" />,
+      icon: <ListOrdered size={15} />,
       action: (ed) => ed.chain().focus().toggleOrderedList().run()
     },
     {
       id: 'table',
       title: 'Table',
       subtitle: 'Choose rows and columns',
-      icon: <TableIcon size={15} className="text-purple-500" />,
+      icon: <TableIcon size={15} />,
       action: () => onInsertTable()
     },
     {
       id: 'image',
       title: 'Image / Photo',
       subtitle: 'Upload or insert an image',
-      icon: <ImageIcon size={15} className="text-emerald-600" />,
+      icon: <ImageIcon size={15} />,
       action: (ed) => {
         const input = document.createElement('input');
         input.type = 'file';
@@ -115,71 +115,71 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ editor, onInsertTable }) =
     {
       id: 'callout-note',
       title: 'Note Callout',
-      subtitle: 'Amber highlighted note box',
-      icon: <Sparkles size={15} className="text-amber-500" />,
+      subtitle: 'Highlighted note box',
+      icon: <Sparkles size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('note').run()
     },
     {
       id: 'callout-tip',
       title: 'Tip Callout',
-      subtitle: 'Green helpful tip box',
-      icon: <CheckSquare size={15} className="text-emerald-500" />,
+      subtitle: 'Helpful tip box',
+      icon: <CheckSquare size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('tip').run()
     },
     {
       id: 'callout-info',
       title: 'Info Callout',
-      subtitle: 'Blue informational notice',
-      icon: <Sparkles size={15} className="text-blue-500" />,
+      subtitle: 'Informational notice',
+      icon: <Sparkles size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('info').run()
     },
     {
       id: 'callout-warning',
       title: 'Warning Callout',
-      subtitle: 'Orange warning attention box',
-      icon: <Sparkles size={15} className="text-orange-500" />,
+      subtitle: 'Warning attention box',
+      icon: <Sparkles size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('warning').run()
     },
     {
       id: 'callout-caution',
       title: 'Caution / Danger',
-      subtitle: 'Red critical notice box',
-      icon: <Sparkles size={15} className="text-red-500" />,
+      subtitle: 'Critical notice box',
+      icon: <Sparkles size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('caution').run()
     },
     {
       id: 'quote',
       title: 'Quote',
       subtitle: 'Capture a stylized quote',
-      icon: <Quote size={15} className="text-purple-500" />,
+      icon: <Quote size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('quote').run()
     },
     {
       id: 'code',
       title: 'Code Block',
       subtitle: 'Monospaced code snippet',
-      icon: <Code size={15} className="text-pink-500" />,
+      icon: <Code size={15} />,
       action: (ed) => ed.chain().focus().toggleCodeBlock().run()
     },
     {
       id: 'divider',
       title: 'Divider',
       subtitle: 'Visual dividing line (---)',
-      icon: <Minus size={15} className="text-gray-400" />,
+      icon: <Minus size={15} />,
       action: (ed) => ed.chain().focus().setHorizontalRule().run()
     },
     {
       id: 'math-block',
       title: 'Math Block (LaTeX)',
       subtitle: 'Centered $$...$$ formula',
-      icon: <Sigma size={15} className="text-indigo-500" />,
+      icon: <Sigma size={15} />,
       action: (ed) => ed.chain().focus().insertContent('$$\n\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}\n$$\n').run()
     },
     {
       id: 'math-inline',
       title: 'Inline Math',
       subtitle: 'Inline $...$ formula',
-      icon: <Sigma size={15} className="text-indigo-400" />,
+      icon: <Sigma size={15} />,
       action: (ed) => ed.chain().focus().insertContent('$E = mc^2$ ').run()
     }
   ];
@@ -295,14 +295,13 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ editor, onInsertTable }) =
       ref={menuRef}
       onWheel={(e) => e.stopPropagation()}
       style={{ top: `${menuPosition.top}px`, left: `${menuPosition.left}px` }}
-      className="fixed z-50 w-64 max-h-80 overflow-y-auto p-1.5 rounded-2xl bg-white/95 dark:bg-[#252528]/95 backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl animate-in fade-in zoom-in-95 duration-100 select-none pointer-events-auto"
+      className="fixed z-50 w-64 max-h-80 overflow-y-auto p-1.5 rounded-xl bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl animate-in fade-in zoom-in-95 duration-100 select-none pointer-events-auto"
     >
-      <div className="px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] flex items-center gap-1 sticky top-0 bg-white/95 dark:bg-[#252528]/95 backdrop-blur-sm z-10">
-        <Sparkles size={11} className="text-amber-500" />
-        <span>Insert Element</span>
+      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)] sticky top-0 bg-[var(--popover-bg)] backdrop-blur-sm z-10">
+        <span>Insert</span>
       </div>
 
-      <div className="space-y-0.5 mt-1">
+      <div className="space-y-0.5 mt-0.5">
         {filtered.map((cmd, index) => {
           const isSelected = index === selectedIndex;
           return (
@@ -311,18 +310,18 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ editor, onInsertTable }) =
               ref={isSelected ? (el) => { selectedItemRef.current = el; } : undefined}
               onClick={() => executeCommand(cmd)}
               onMouseEnter={() => setSelectedIndex(index)}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all cursor-pointer ${
+              className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[var(--accent-light)] text-[var(--accent-color)] shadow-xs font-medium'
-                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text-primary)]'
+                  ? 'bg-[var(--accent-light)] text-[var(--accent-ink)] font-medium'
+                  : 'hover:bg-black/[0.045] dark:hover:bg-white/[0.08] text-[var(--text-primary)]'
               }`}
             >
-              <div className="p-1.5 rounded-lg bg-black/5 dark:bg-white/10 shrink-0">
+              <div className={`p-1.5 rounded-md shrink-0 ${isSelected ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' : 'bg-black/[0.045] dark:bg-white/[0.08] text-[var(--text-secondary)]'}`}>
                 {cmd.icon}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-semibold leading-tight truncate">{cmd.title}</div>
-                <div className="text-[10px] opacity-60 truncate">{cmd.subtitle}</div>
+                <div className="text-[10.5px] text-[var(--text-secondary)] truncate">{cmd.subtitle}</div>
               </div>
             </button>
           );

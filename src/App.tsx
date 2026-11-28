@@ -5,7 +5,7 @@ import { useTrashUndo } from './components/TrashUndo';
 import { Titlebar } from './components/Titlebar';
 import { Sidebar } from './components/Sidebar';
 import { NoteList } from './components/NoteList';
-import { AppearanceSettings, ACCENT_PALETTES, resolveNoteFontSize, DEFAULT_NOTE_FONT_SIZE, MIN_NOTE_FONT_SIZE, MAX_NOTE_FONT_SIZE } from './utils/appearance';
+import { AppearanceSettings, loadAppearanceSettings, applyAppearanceToDocument, resolveNoteFontSize, DEFAULT_NOTE_FONT_SIZE, MIN_NOTE_FONT_SIZE, MAX_NOTE_FONT_SIZE } from './utils/appearance';
 import { NoteMeta, NoteFocusRequest, NotesTree, SortMode, FolderNode } from './types';
 import { confirmDestructive, showMessage } from './utils/dialogs';
 
@@ -67,22 +67,26 @@ export const App: React.FC = () => {
   const [isAppearanceOpen, setIsAppearanceOpen] = useState(() => new URLSearchParams(window.location.search).has('settings'));
 
   const [shortcutsOpen, setShortcutsOpen] = useState(() => new URLSearchParams(window.location.search).has('shortcuts'));
+  const [windowFocused, setWindowFocused] = useState(() => (typeof document !== 'undefined' ? document.hasFocus() : true));
+  const [editorScrolled, setEditorScrolled] = useState(false);
+
+  useEffect(() => {
+    const onFocus = () => setWindowFocused(true);
+    const onBlur = () => setWindowFocused(false);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+
+  useEffect(() => {
+    setEditorScrolled(false);
+  }, [selectedNote?.filePath]);
 
   // Appearance & Themes
-  const [appearance, setAppearance] = useState<AppearanceSettings>(() => {
-    try {
-      const saved = localStorage.getItem('scribe_appearance');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return {
-      accentColor: '#EAB308',
-      fontFamily: 'sans',
-      fontSize: 'normal',
-      themeMode: 'system',
-      smartTypography: true,
-      autoSortTasks: false
-    };
-  });
+  const [appearance, setAppearance] = useState<AppearanceSettings>(() => loadAppearanceSettings());
 
   const handleUpdateAppearance = (newSettings: Partial<AppearanceSettings>) => {
     setAppearance(prev => {
@@ -112,33 +116,7 @@ export const App: React.FC = () => {
 
   // Synchronize CSS variables and theme classes
   useEffect(() => {
-    const root = document.documentElement;
-    const accent = appearance.accentColor || '#EAB308';
-    root.style.setProperty('--accent-color', accent);
-    root.style.setProperty('--note-font-size', `${resolveNoteFontSize(appearance.fontSize)}px`);
-    
-    // Find matching palette hover
-    const found = ACCENT_PALETTES.find(p => p.color.toLowerCase() === accent.toLowerCase());
-    const hoverColor = found ? found.hover : accent;
-    root.style.setProperty('--accent-hover', hoverColor);
-
-    const hexToRgba = (hex: string, alpha: number) => {
-      const clean = hex.replace('#', '');
-      if (clean.length === 6) {
-        const r = parseInt(clean.substring(0, 2), 16);
-        const g = parseInt(clean.substring(2, 4), 16);
-        const b = parseInt(clean.substring(4, 6), 16);
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-      }
-      return hex;
-    };
-
-    root.style.setProperty('--accent-light', hexToRgba(accent, isDark ? 0.22 : 0.14));
-    root.style.setProperty('--accent-border', hexToRgba(accent, isDark ? 0.45 : 0.3));
-    root.style.setProperty('--card-active', hexToRgba(accent, isDark ? 0.22 : 0.14));
-    root.style.setProperty('--selection-bg', hexToRgba(accent, isDark ? 0.35 : 0.25));
-
-    root.classList.toggle('dark', isDark);
+    applyAppearanceToDocument(appearance, isDark);
   }, [appearance, isDark]);
 
   // Resolve the active theme from the setting, and keep following the OS while the
@@ -965,7 +943,7 @@ export const App: React.FC = () => {
   }, [tree, selectedFolder, isTrashView, searchQuery, searchScope, sortMode, pinnedIds, bodyMatches]);
 
   return (
-    <div className={`scribe-app h-screen w-screen flex flex-col overflow-hidden bg-[var(--app-bg)] text-[var(--text-primary)] ${isDark ? 'dark' : ''} ${isResizing ? 'is-resizing' : ''} font-${appearance.fontFamily}-mode`}>
+    <div className={`scribe-app h-screen w-screen flex flex-col overflow-hidden text-[var(--text-primary)] ${isDark ? 'dark' : ''} ${windowFocused ? '' : 'window-unfocused'} ${isResizing ? 'is-resizing' : ''} font-${appearance.fontFamily}-mode`}>
       {/* Native macOS Titlebar */}
       <Titlebar
         documentTitle={documentMode ? (selectedNote?.fileName || 'Markdown Document') : undefined}
@@ -993,6 +971,9 @@ export const App: React.FC = () => {
         showSidebar={sidebarVisible}
         onToggleSidebar={toggleSidebar}
         libraryWidth={(sidebarVisible ? effectiveSidebarWidth : 0) + effectiveNoteListWidth}
+        sidebarWidth={sidebarVisible ? effectiveSidebarWidth : 0}
+        noteListWidth={effectiveNoteListWidth}
+        editorScrolled={editorScrolled}
         toolbarRef={setToolbarTarget}
         searchInputRef={searchInputRef}
         onGoBack={handleGoBack}
@@ -1049,7 +1030,7 @@ export const App: React.FC = () => {
         {/* Pane 2: Note List (Resizable) */}
         <div 
           style={{ width: `${effectiveNoteListWidth}px` }}
-          className="h-full shrink-0 overflow-hidden no-print"
+          className="notelist-pane h-full shrink-0 overflow-hidden no-print"
         >
           <NoteList
             currentFolder={isTrashView ? 'Recently Deleted' : (selectedFolder.split('/').filter(Boolean).pop() || 'All Notes')}
@@ -1100,7 +1081,7 @@ export const App: React.FC = () => {
 
         </>}
         {/* Pane 3: WYSIWYG Editor (Takes remaining space) */}
-        <div className="flex-1 h-full min-w-0 overflow-hidden">
+        <div className="editor-pane flex-1 h-full min-w-0 overflow-hidden">
           <Suspense fallback={<div className="h-full bg-[var(--editor-bg)]" />}><Editor
             note={selectedNote}
             toolbarTarget={toolbarTarget}
@@ -1116,6 +1097,7 @@ export const App: React.FC = () => {
             searchQuery={searchQuery}
             smartTypography={appearance.smartTypography !== false}
             autoSortTasks={appearance.autoSortTasks === true}
+            onScrolledChange={setEditorScrolled}
           /></Suspense>
         </div>
       </main>

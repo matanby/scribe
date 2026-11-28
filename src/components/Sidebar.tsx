@@ -238,22 +238,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragOver={(e) => handleDragOver(node.path, e)}
           onDragLeave={(e) => handleDragLeave(node.path, e)}
           onDrop={(e) => handleDrop(node.path, false, e)}
-          style={{ paddingLeft: `${Math.max(10, depth * 12 + 10)}px` }}
-          className={`folder-item group relative flex items-center justify-between pr-2.5 py-1.5 rounded-md text-[13px] cursor-pointer transition-colors ${
+          style={{ paddingInlineStart: `${Math.max(8, depth * 14 + 8)}px` }}
+          className={`folder-item group relative flex items-center justify-between gap-2 pe-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition-colors ${
             isDragOver
               ? 'ring-2 ring-[var(--accent-color)] bg-[var(--card-active)]'
               : isSelected
-              ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)]'
-              : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
+              ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
+              : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.055]'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
             {hasChildren ? (
               <button
                 tabIndex={-1}
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${node.name}`}
                 onClick={(e) => toggleCollapse(node.path, e)}
-                className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-[var(--text-secondary)] transition-transform duration-200"
+                className="w-3.5 h-3.5 inline-flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/10 text-[var(--text-secondary)] shrink-0"
               >
                 <ChevronRight 
                   size={11} 
@@ -261,16 +261,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 />
               </button>
             ) : (
-              <span className="w-3" />
+              <span className="w-3.5 shrink-0" aria-hidden="true" />
             )}
             
-            {appearance?.emoji ? <span aria-hidden="true" className="w-[14px] text-center text-[13px] leading-none shrink-0">{appearance.emoji}</span> :
-              <Icon size={14} aria-hidden="true" style={{ color: appearance?.color || 'var(--accent-color)' }} className="shrink-0 transition-transform duration-150" />}
+            {appearance?.emoji ? <span aria-hidden="true" className="w-[15px] text-center text-[13px] leading-none shrink-0">{appearance.emoji}</span> :
+              <Icon size={15} aria-hidden="true" style={{ color: appearance?.color || 'var(--accent-color)' }} className="shrink-0 transition-transform duration-150" />}
             
             <span className="truncate text-start" dir="auto">{node.name}</span>
           </div>
 
-          <span className="text-[11px] text-[var(--text-secondary)] font-normal px-1">{node.noteCount}</span>
+          <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums shrink-0">{node.noteCount}</span>
           {openPicker === appearanceKey && <FolderIconPicker anchor={pickerAnchor} value={appearance} onClose={() => setOpenPicker(null)} onChange={value => {
             updateFolderAppearance(rootKey, node.relativePath, value);
           }} />}
@@ -294,13 +294,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     );
   };
 
+  const rootExpanded = !rootKey || !collapsed[rootKey];
+
   return (
-    <aside ref={sidebarRef} aria-label="Notes sidebar" className="w-full h-full bg-[var(--sidebar-bg)] border-r border-[var(--border-color)] flex flex-col p-2 pt-4 shrink-0 overflow-hidden select-none backdrop-blur-2xl">
+    <aside ref={sidebarRef} aria-label="Notes sidebar" className="w-full h-full bg-[var(--sidebar-bg)] border-r border-[var(--pane-divider)] flex flex-col px-2 pb-2 pt-1.5 shrink-0 overflow-hidden select-none">
       {/* Smart Views */}
       <div className="space-y-0.5 mb-3">
-        <div className="text-[11px] font-semibold text-[var(--text-secondary)] px-2.5 py-1">
-          Views
-        </div>
         <button
           type="button"
           aria-current={selectedFolder === '' ? 'page' : undefined}
@@ -308,19 +307,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragOver={(e) => handleDragOver('__ALL_NOTES__', e)}
           onDragLeave={(e) => handleDragLeave('__ALL_NOTES__', e)}
           onDrop={(e) => handleDrop(tree?.rootPath || '', false, e)}
-          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-[13px] cursor-pointer transition-colors ${
+          className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition-colors ${
             dragOverTarget === '__ALL_NOTES__'
               ? 'ring-2 ring-[var(--accent-color)] bg-[var(--card-active)]'
               : selectedFolder === ''
-              ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)]'
-              : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
+              ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
+              : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.055]'
           }`}
         >
-          <div className="flex items-center gap-2">
-            <Layers size={14} className="text-[var(--accent-color)]" />
-            <span>All Notes</span>
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <span className="w-3.5 shrink-0" aria-hidden="true" />
+            <Layers size={15} className="text-[var(--accent-color)] shrink-0" />
+            <span className="truncate">All Notes</span>
           </div>
-          <span className="text-[11px] text-[var(--text-secondary)] font-normal">
+          <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums shrink-0">
             {allNotesCount}
           </span>
         </button>
@@ -333,19 +333,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragOver={(e) => handleDragOver('__TRASH__', e)}
           onDragLeave={(e) => handleDragLeave('__TRASH__', e)}
           onDrop={(e) => handleDrop('', true, e)}
-          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-[13px] cursor-pointer transition-colors ${
+          className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition-colors ${
             dragOverTarget === '__TRASH__'
               ? 'ring-2 ring-red-500 bg-red-500/20 text-red-500'
               : selectedFolder === '__TRASH__'
-              ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)]'
-              : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
+              ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
+              : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.055]'
           }`}
         >
-          <div className="flex items-center gap-2">
-            <Trash2 size={14} className="text-[var(--text-secondary)]" />
-            <span>Recently Deleted</span>
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <span className="w-3.5 shrink-0" aria-hidden="true" />
+            <Trash2 size={15} className="text-[var(--text-secondary)] shrink-0" />
+            <span className="truncate">Recently Deleted</span>
           </div>
-          <span className="text-[11px] text-[var(--text-secondary)] font-normal">
+          <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums shrink-0">
             {tree?.trashCount || 0}
           </span>
         </button>
@@ -353,73 +354,96 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Folders hierarchy */}
       <div className="flex-1 min-h-0 overflow-y-auto space-y-0.5 pb-3">
-        <div 
+        <div
           onContextMenu={(e) => tree?.rootPath && handleFolderContextMenu(tree.rootPath, rootFolderName, true, e)}
-          className="relative flex items-center justify-between px-2.5 py-1"
+          className="relative flex items-center justify-between gap-2 ps-2 pe-2.5 py-1"
         >
-          <span className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-[var(--text-secondary)] truncate">
-            {rootAppearance?.emoji ? <span aria-hidden="true">{rootAppearance.emoji}</span> : <RootIcon size={12} aria-hidden="true" style={{ color: rootAppearance?.color || 'var(--accent-color)' }} />}
+          <button
+            type="button"
+            onClick={() => rootKey && setCollapsed(prev => ({ ...prev, [rootKey]: !prev[rootKey] }))}
+            aria-expanded={rootExpanded}
+            className="flex items-center gap-1.5 min-w-0 flex-1 text-start text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            <ChevronRight
+              size={11}
+              className={`shrink-0 transition-transform duration-200 ease-out ${rootExpanded ? 'rotate-90' : 'rotate-0'}`}
+            />
+            {rootAppearance?.emoji ? <span aria-hidden="true">{rootAppearance.emoji}</span> : <RootIcon size={12} aria-hidden="true" style={{ color: rootAppearance?.color || 'var(--accent-color)' }} className="shrink-0" />}
             <span className="truncate">{rootFolderName}</span>
-          </span>
-          <div className="flex items-center gap-0.5">
-            <button
-              onClick={() => {
-                if (tree?.rootPath) {
-                  setDialogState({
-                    isOpen: true,
-                    mode: 'newFolder',
-                    parentPath: tree.rootPath,
-                    initialValue: '',
-                    title: 'New Folder'
-                  });
-                }
-              }}
-              className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-              title="New Folder..."
-              aria-label="New folder"
-            >
-              <FolderPlus size={12} />
-            </button>
-          </div>
+          </button>
           {openPicker === rootAppearanceKey && <FolderIconPicker anchor={pickerAnchor} value={rootAppearance} onClose={() => setOpenPicker(null)} onChange={value => {
             updateFolderAppearance(rootKey, '/', value);
           }} />}
         </div>
 
-        <div role="tree" aria-label="Notes folders">{tree?.folders.map(rootNode =>
-          rootNode.children.length > 0 ? (
-            rootNode.children.map(child => renderFolderNode(child, 0))
-          ) : (
-            <div
-              key={`empty-${rootNode.path}`}
-              className="px-2.5 py-2 text-[11px] text-[var(--text-secondary)] italic opacity-60"
-            >
-              No subfolders
-            </div>
-          )
-        )}</div>
+        <div
+          aria-hidden={!rootExpanded}
+          {...(!rootExpanded ? { inert: '' } : {})}
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+            rootExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div role="tree" aria-label="Notes folders">{tree?.folders.map(rootNode =>
+              rootNode.children.length > 0 ? (
+                rootNode.children.map(child => renderFolderNode(child, 0))
+              ) : (
+                <div
+                  key={`empty-${rootNode.path}`}
+                  className="px-2.5 py-2 text-[11px] text-[var(--text-secondary)] italic opacity-60"
+                >
+                  No subfolders
+                </div>
+              )
+            )}</div>
+          </div>
+        </div>
       </div>
 
-      {/* Footer Controls: Open Folder & Appearance */}
-      <div className="pt-2 border-t border-[var(--border-color)] px-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+      {/* Footer Controls: New Folder, Switch Vault & Settings */}
+      <div className="pt-2 border-t border-[var(--border-subtle)] px-0.5 flex items-center justify-between gap-1 text-xs text-[var(--text-secondary)]">
         <button
-          onClick={onOpenFolderDialog}
-          className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--text-primary)] transition-colors text-[11px] font-medium"
-          title="Open notes folder"
-          aria-label="Open notes folder"
+          type="button"
+          onClick={() => {
+            if (tree?.rootPath) {
+              setDialogState({
+                isOpen: true,
+                mode: 'newFolder',
+                parentPath: tree.rootPath,
+                initialValue: '',
+                title: 'New Folder'
+              });
+            }
+          }}
+          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors text-[12px] font-medium min-w-0"
+          title="New Folder…"
+          aria-label="New folder"
         >
-          <Folder size={13} className="text-[var(--accent-color)]" />
-          <span className="truncate max-w-[110px]">{rootFolderName}</span>
+          <FolderPlus size={14} className="text-[var(--accent-color)] shrink-0" />
+          <span className="truncate">New Folder</span>
         </button>
 
-        <button
-          onClick={onOpenAppearance}
-          className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--text-primary)] transition-colors"
-          title="Settings"
-          aria-label="Settings"
-        >
-          <Sliders size={13} />
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenFolderDialog}
+            className="p-1.5 rounded-lg hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors"
+            title={`Switch notes folder (${rootFolderName})`}
+            aria-label="Open notes folder"
+          >
+            <Folder size={14} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAppearance}
+            className="p-1.5 rounded-lg hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors"
+            title="Settings (⌘,)"
+            aria-label="Settings"
+          >
+            <Sliders size={14} />
+          </button>
+        </div>
       </div>
 
       {/* Folder Create & Rename Modal Dialog */}
