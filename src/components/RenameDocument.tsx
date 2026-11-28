@@ -20,8 +20,8 @@ export const RenameDocument: React.FC<{ note: NoteMeta; onRename: (path: string,
     try { await flushNote(note.filePath); await onRename(note.filePath, name); onClose(); }
     catch (error: any) { setError(error.message || 'Could not rename this file.'); setBusy(false); saving.current = false; }
   };
-  return <div className="fixed inset-0 z-[110] bg-black/35 backdrop-blur-sm flex items-center justify-center p-6" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-    <form ref={panel} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="rename-file-title" className="w-full max-w-sm rounded-xl border border-[var(--border-color)] bg-[var(--editor-bg)] text-[var(--text-primary)] p-5 shadow-2xl"
+  return <div className="fixed inset-0 z-[110] bg-black/25 dark:bg-black/45 backdrop-blur-sm flex items-center justify-center p-6" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+    <form ref={panel} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="rename-file-title" className="w-full max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--popover-bg)] backdrop-blur-2xl text-[var(--text-primary)] p-5 shadow-2xl"
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); if (!busy) onClose(); } }}>
       <h2 id="rename-file-title" className="text-sm font-semibold mb-4">Rename File</h2>
       <label className="block text-xs text-[var(--text-secondary)]">Filename

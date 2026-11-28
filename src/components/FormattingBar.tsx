@@ -5,7 +5,7 @@ import { useFormattingSelection } from '../utils/useFormattingSelection';
 import { ChecklistOptions } from './ChecklistOptions';
 import {
   Bold, Italic, Underline, Strikethrough, Highlighter, Code, List, ListOrdered,
-  CheckSquare, Link as LinkIcon, ChevronDown, Plus,
+  CircleCheck, Link as LinkIcon, ChevronDown, Plus,
   Share, Printer, Download, FileText, Minus, Sigma, Check,
   type LucideIcon
 } from 'lucide-react';
@@ -67,7 +67,7 @@ export const FormattingBar: React.FC<FormattingBarProps> = ({ editor, onAttach, 
     { label: 'Highlight', icon: Highlighter, active: editor.isActive('highlight'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleHighlight({ color: '#fde047' }).run(); } }
   ];
   const listStyles: Action[] = [
-    { label: 'Checklist', icon: CheckSquare, active: editor.isActive('taskList'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run(); } },
+    { label: 'Checklist', icon: CircleCheck, active: editor.isActive('taskList'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run(); } },
     { label: 'Bullet List', icon: List, active: editor.isActive('bulletList'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleBulletList().run(); } },
     { label: 'Numbered List', icon: ListOrdered, active: editor.isActive('orderedList'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleOrderedList().run(); } },
     { label: 'Monospaced', icon: Code, active: editor.isActive('codeBlock'), run: () => { editor.chain().focus(undefined, { scrollIntoView: false }).toggleCodeBlock().run(); } }
@@ -108,9 +108,9 @@ export const FormattingBar: React.FC<FormattingBarProps> = ({ editor, onAttach, 
   const toolbar = (
     <div role="group" aria-label="Note formatting" className="formatting-bar no-print"
       onPointerDownCapture={event => { if (event.currentTarget.contains(event.target as Node)) selection.remember(); }} onKeyDownCapture={event => { if (event.currentTarget.contains(event.target as Node) && ['Enter', ' ', 'ArrowDown'].includes(event.key)) selection.remember(); }}>
-      <div className="flex items-center gap-1">
+      <div className="toolbar-pill-group">
         <Popover label="Text style and formatting" onOpenChange={open => { if (open) selection.remember(); }} triggerClassName={toolbarButton} panelClassName="!w-[258px]"
-          trigger={<><span className="text-[15px] font-medium">Aa</span><span className="formatting-style-label">{currentStyle}</span><ChevronDown size={11} /></>}>
+          trigger={<><span className="text-[14.5px] font-medium">Aa</span><span className="formatting-style-label">{currentStyle}</span><ChevronDown size={10.5} className="opacity-55" /></>}>
           {close => <div className="space-y-1.5">
             <div>
               {paragraphStyles.map(({ label, shortcut, active, sampleClass, run }) => (
@@ -176,16 +176,16 @@ export const FormattingBar: React.FC<FormattingBarProps> = ({ editor, onAttach, 
         <button type="button" aria-label="Checklist" aria-pressed={editor.isActive('taskList')} title="Checklist (⌘⇧C)"
           onClick={() => { selection.restore(); editor.chain().focus(undefined, { scrollIntoView: false }).toggleTaskList().run(); }}
           className={`${toolbarButton} ${editor.isActive('taskList') ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' : ''}`}>
-          <CheckSquare size={16} />
+          <CircleCheck size={15.5} strokeWidth={1.75} />
         </button>
         <ChecklistOptions editor={editor} noteFilePath={noteFilePath} beforeRun={selection.restore} />
         <TableButton editor={editor} insertTrigger={tableInsertTrigger} />
-        <Popover label="Insert" triggerClassName={toolbarButton} trigger={<><Plus size={16} /><ChevronDown size={11} /></>}>
+        <Popover label="Insert" triggerClassName={toolbarButton} trigger={<><Plus size={15.5} strokeWidth={1.75} /><ChevronDown size={10.5} className="opacity-55" /></>}>
           {close => <Actions beforeRun={selection.restore} actions={inserts} close={close} />}
         </Popover>
       </div>
-      <div className="formatting-secondary flex items-center gap-1"><NoteOutline editor={editor} documentMode={documentMode} />
-      <Popover label={documentMode ? "Export file" : "Export note"} align="right" triggerClassName={`${toolbarButton} text-[var(--text-secondary)]`} trigger={<Share size={16} />}>
+      <div className="formatting-secondary toolbar-pill-group"><NoteOutline editor={editor} documentMode={documentMode} />
+      <Popover label={documentMode ? "Export file" : "Export note"} align="right" triggerClassName={`${toolbarButton} text-[var(--text-secondary)]`} trigger={<Share size={15.5} strokeWidth={1.75} />}>
         {close => <Actions beforeRun={selection.restore} actions={exports} close={close} />}
       </Popover></div>
     </div>

@@ -239,12 +239,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragLeave={(e) => handleDragLeave(node.path, e)}
           onDrop={(e) => handleDrop(node.path, false, e)}
           style={{ paddingInlineStart: `${Math.max(8, depth * 14 + 8)}px` }}
-          className={`folder-item group relative flex items-center justify-between gap-2 pe-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition-colors ${
+          className={`folder-item group relative flex items-center justify-between gap-2 pe-2.5 py-[7px] rounded-[9px] text-[13px] cursor-pointer transition-colors ${
             isDragOver
               ? 'ring-2 ring-[var(--accent-color)] bg-[var(--card-active)]'
               : isSelected
               ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
-              : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.055]'
+              : 'text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -297,7 +297,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const rootExpanded = !rootKey || !collapsed[rootKey];
 
   return (
-    <aside ref={sidebarRef} aria-label="Notes sidebar" className="w-full h-full bg-[var(--sidebar-bg)] border-r border-[var(--pane-divider)] flex flex-col px-2 pb-2 pt-1.5 shrink-0 overflow-hidden select-none">
+    <aside ref={sidebarRef} aria-label="Notes sidebar" className="w-full h-full bg-transparent pt-0 pb-2 ps-2 pe-1.5 shrink-0 select-none">
+      <div className="sidebar-card w-full h-full flex flex-col px-2.5 pb-2.5 pt-1 overflow-hidden">
       {/* Smart Views */}
       <div className="space-y-0.5 mb-3">
         <button
@@ -307,17 +308,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragOver={(e) => handleDragOver('__ALL_NOTES__', e)}
           onDragLeave={(e) => handleDragLeave('__ALL_NOTES__', e)}
           onDrop={(e) => handleDrop(tree?.rootPath || '', false, e)}
-          className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition-colors ${
+          className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-[7px] rounded-[9px] text-[13px] cursor-pointer transition-colors ${
             dragOverTarget === '__ALL_NOTES__'
               ? 'ring-2 ring-[var(--accent-color)] bg-[var(--card-active)]'
               : selectedFolder === ''
               ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
-              : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.055]'
+              : 'text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <span className="w-3.5 shrink-0" aria-hidden="true" />
-            <Layers size={15} className="text-[var(--accent-color)] shrink-0" />
+            <Layers size={15} strokeWidth={1.75} className="text-[var(--accent-color)] shrink-0" />
             <span className="truncate">All Notes</span>
           </div>
           <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums shrink-0">
@@ -333,17 +334,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragOver={(e) => handleDragOver('__TRASH__', e)}
           onDragLeave={(e) => handleDragLeave('__TRASH__', e)}
           onDrop={(e) => handleDrop('', true, e)}
-          className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer transition-colors ${
+          className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-[7px] rounded-[9px] text-[13px] cursor-pointer transition-colors ${
             dragOverTarget === '__TRASH__'
               ? 'ring-2 ring-red-500 bg-red-500/20 text-red-500'
               : selectedFolder === '__TRASH__'
               ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
-              : 'text-[var(--text-primary)] hover:bg-black/[0.045] dark:hover:bg-white/[0.055]'
+              : 'text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <span className="w-3.5 shrink-0" aria-hidden="true" />
-            <Trash2 size={15} className="text-[var(--text-secondary)] shrink-0" />
+            <Trash2 size={15} strokeWidth={1.75} className="text-[var(--text-secondary)] shrink-0" />
             <span className="truncate">Recently Deleted</span>
           </div>
           <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums shrink-0">
@@ -415,11 +416,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               });
             }
           }}
-          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors text-[12px] font-medium min-w-0"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors text-[12px] font-medium min-w-0"
           title="New Folder…"
           aria-label="New folder"
         >
-          <FolderPlus size={14} className="text-[var(--accent-color)] shrink-0" />
+          <FolderPlus size={14} strokeWidth={1.75} className="text-[var(--accent-color)] shrink-0" />
           <span className="truncate">New Folder</span>
         </button>
 
@@ -427,21 +428,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onOpenFolderDialog}
-            className="p-1.5 rounded-lg hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors"
+            className="p-1.5 rounded-full hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors"
             title={`Switch notes folder (${rootFolderName})`}
             aria-label="Open notes folder"
           >
-            <Folder size={14} />
+            <Folder size={14} strokeWidth={1.75} />
           </button>
 
           <button
             type="button"
             onClick={onOpenAppearance}
-            className="p-1.5 rounded-lg hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors"
+            className="p-1.5 rounded-full hover:bg-black/[0.045] dark:hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors"
             title="Settings (⌘,)"
             aria-label="Settings"
           >
-            <Sliders size={14} />
+            <Sliders size={14} strokeWidth={1.75} />
           </button>
         </div>
       </div>
@@ -452,6 +453,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         onClose={() => setDialogState(prev => ({ ...prev, isOpen: false }))}
         onConfirm={handleDialogConfirm}
       />
+      </div>
     </aside>
   );
 };

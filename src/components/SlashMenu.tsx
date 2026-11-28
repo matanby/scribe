@@ -4,7 +4,7 @@ import {
   Heading1, 
   Heading2, 
   Heading3, 
-  CheckSquare, 
+  CircleCheck, 
   List, 
   ListOrdered, 
   Table as TableIcon, 
@@ -63,7 +63,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ editor, onInsertTable }) =
       id: 'checklist',
       title: 'Checklist',
       subtitle: 'Track tasks with checkboxes',
-      icon: <CheckSquare size={15} />,
+      icon: <CircleCheck size={15} />,
       action: (ed) => ed.chain().focus().toggleTaskList().run()
     },
     {
@@ -123,7 +123,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ editor, onInsertTable }) =
       id: 'callout-tip',
       title: 'Tip Callout',
       subtitle: 'Helpful tip box',
-      icon: <CheckSquare size={15} />,
+      icon: <CircleCheck size={15} />,
       action: (ed) => (ed.chain().focus() as any).toggleCallout('tip').run()
     },
     {

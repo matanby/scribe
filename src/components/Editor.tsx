@@ -44,6 +44,7 @@ import { getTableInfo } from '../utils/tableUtils';
 import { NoteFocusRequest, NoteMeta, SaveResult } from '../types';
 import { FileText, AlertTriangle } from 'lucide-react';
 import { showMessage } from '../utils/dialogs';
+import { formatTime } from '../utils/dateTime';
 
 const NoteHistory = lazy(() => import('./NoteHistory').then(module => ({ default: module.NoteHistory })));
 
@@ -280,7 +281,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
         setSaveError(null);
         if (conflictRef.current !== null) return;
         setIsSavingRef.current(isDirtyRef.current);
-        setLastSavedTextRef.current(`Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+        setLastSavedTextRef.current(`Saved ${formatTime(Date.now())}`);
       } catch (err: any) {
         isDirtyRef.current = true;
         setIsSavingRef.current(false);

@@ -4,6 +4,7 @@ import Fuse from 'fuse.js';
 import { NoteMeta } from '../types';
 import { useFocusTrap } from '../utils/useFocusTrap';
 import { Search, FileText, Folder, CornerDownLeft } from 'lucide-react';
+import { useSystemDateTimePreferences } from '../utils/dateTime';
 
 interface QuickSwitcherProps {
   isOpen: boolean;
@@ -175,9 +176,10 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
     }
   };
 
+  const dateTimePrefs = useSystemDateTimePreferences();
   const formatDate = (timestamp: number) => {
     const d = new Date(timestamp);
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(dateTimePrefs.locale, { month: 'short', day: 'numeric' });
   };
 
   useEffect(() => {
@@ -198,15 +200,15 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
   const modalContent = (
     <div 
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-[14vh] bg-black/40 dark:bg-black/60 backdrop-blur-md animate-in fade-in duration-150 p-4"
+      className="fixed inset-0 z-[100] flex items-start justify-center pt-[14vh] bg-black/25 dark:bg-black/45 backdrop-blur-sm animate-in fade-in duration-150 p-4"
     >
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Quick Switcher"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-white/95 dark:bg-[#202024]/95 backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl rounded-2xl overflow-hidden flex flex-col max-h-[65vh] select-none"
+        className="w-full max-w-xl bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl rounded-2xl overflow-hidden flex flex-col max-h-[65vh] select-none"
       >
         {/* Search Header */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-color)]">
-          <Search size={18} className="text-[var(--accent-color)] shrink-0" />
+          <Search size={17} strokeWidth={1.75} className="text-[var(--accent-ink)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -222,7 +224,7 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
         </div>
 
         {/* Results List */}
-        <div className="overflow-y-auto p-2 space-y-1">
+        <div className="overflow-y-auto p-2 space-y-0.5">
           {filteredNotes.length > 0 ? (
             filteredNotes.map((note, index) => {
               const isSelected = index === selectedIndex;
@@ -238,16 +240,17 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
                     onClose();
                   }}
                   onMouseEnter={() => setSelectedIndex(index)}
-                  className={`group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
+                  className={`group flex items-center justify-between px-3 py-2.5 rounded-[10px] cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-[var(--card-active)] shadow-xs'
-                      : 'hover:bg-black/5 dark:hover:bg-white/5'
+                      ? 'bg-[var(--card-active)]'
+                      : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <FileText 
-                      size={16} 
-                      className={`shrink-0 ${isSelected ? 'text-[var(--accent-color)]' : 'text-[var(--text-tertiary)]'}`} 
+                      size={15.5}
+                      strokeWidth={1.75}
+                      className={`shrink-0 ${isSelected ? 'text-[var(--accent-ink)]' : 'text-[var(--text-tertiary)]'}`} 
                     />
                     <div className="flex flex-col min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -255,14 +258,14 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
                           {renderHighlightedText(note.title, titleRanges)}
                         </span>
                         {note.folder && note.folder !== '/' && (
-                          <span className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)] opacity-70 truncate bg-black/5 dark:bg-white/5 px-1.5 py-0.5 rounded">
+                          <span className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)] opacity-75 truncate bg-black/[0.045] dark:bg-white/[0.06] px-1.5 py-0.5 rounded-md">
                             <Folder size={10} />
                             {note.folder}
                           </span>
                         )}
                       </div>
                       {note.snippet && (
-                        <p className="text-[11px] text-[var(--text-secondary)] opacity-70 truncate mt-0.5" dir="auto">
+                        <p className="text-[11px] text-[var(--text-secondary)] opacity-75 truncate mt-0.5" dir="auto">
                           {renderHighlightedText(note.snippet, snippetRanges)}
                         </p>
                       )}
@@ -270,11 +273,11 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 ml-3">
-                    <span className="text-[10px] text-[var(--text-secondary)] opacity-60">
+                    <span className="text-[10.5px] text-[var(--text-secondary)] opacity-65 tabular-nums">
                       {formatDate(note.modifiedAt)}
                     </span>
                     {isSelected && (
-                      <CornerDownLeft size={13} className="text-[var(--accent-color)] animate-pulse" />
+                      <CornerDownLeft size={13} strokeWidth={1.75} className="text-[var(--accent-ink)]" />
                     )}
                   </div>
                 </div>
@@ -288,12 +291,12 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
         </div>
 
         {/* Footer info bar */}
-        <div className="px-4 py-2 border-t border-[var(--border-color)] bg-black/5 dark:bg-white/5 flex items-center justify-between text-[11px] text-[var(--text-secondary)] opacity-80">
+        <div className="px-4 py-2 border-t border-[var(--border-subtle)] bg-black/[0.025] dark:bg-white/[0.03] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
           <div className="flex items-center gap-3">
-            <span><kbd className="font-mono text-[10px] bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">↑↓</kbd> navigate</span>
-            <span><kbd className="font-mono text-[10px] bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">↵</kbd> open</span>
+            <span><kbd className="font-mono text-[10px] bg-black/[0.06] dark:bg-white/[0.08] px-1.5 py-0.5 rounded">↑↓</kbd> navigate</span>
+            <span><kbd className="font-mono text-[10px] bg-black/[0.06] dark:bg-white/[0.08] px-1.5 py-0.5 rounded">↵</kbd> open</span>
           </div>
-          <span>{notes.length} total notes</span>
+          <span className="tabular-nums">{notes.length} total notes</span>
         </div>
       </div>
     </div>

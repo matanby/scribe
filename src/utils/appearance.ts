@@ -84,10 +84,10 @@ export function applyAppearanceToDocument(settings: AppearanceSettings, isDark: 
   root.style.setProperty('--accent-hover', hoverColor);
   root.style.setProperty('--accent-on-solid', onSolid);
   root.style.setProperty('--note-font-size', `${resolveNoteFontSize(settings.fontSize)}px`);
-  root.style.setProperty('--accent-light', hexToRgba(accent, isDark ? 0.22 : 0.14));
-  root.style.setProperty('--accent-border', hexToRgba(accent, isDark ? 0.45 : 0.32));
-  root.style.setProperty('--card-active', hexToRgba(accent, isDark ? 0.25 : 0.22));
-  root.style.setProperty('--selection-bg', hexToRgba(accent, isDark ? 0.35 : 0.25));
+  root.style.setProperty('--accent-light', hexToRgba(accent, isDark ? 0.2 : 0.14));
+  root.style.setProperty('--accent-border', hexToRgba(accent, isDark ? 0.36 : 0.26));
+  root.style.setProperty('--card-active', hexToRgba(accent, isDark ? 0.22 : 0.18));
+  root.style.setProperty('--selection-bg', hexToRgba(accent, isDark ? 0.32 : 0.22));
   root.classList.toggle('dark', isDark);
 }
 

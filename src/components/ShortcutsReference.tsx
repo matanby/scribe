@@ -20,8 +20,8 @@ export const ShortcutsReference: React.FC<{ onClose: () => void; documentMode?: 
   ];
   const hiddenInDocuments = new Set(['Search notes', 'New note', 'Quick Switcher', 'Duplicate note', 'Move note to Trash', 'Back / forward', 'Show / hide sidebar', 'Rename title → body']);
   const visibleGroups = documentMode ? groups.map(([name, rows]) => [name, rows.filter(([label]) => !hiddenInDocuments.has(label))] as [string, [string, string][]]) : groups;
-  return <div className="fixed inset-0 z-[110] bg-black/35 backdrop-blur-sm flex items-center justify-center p-6" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" className="w-full max-w-[640px] max-h-[85vh] flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--editor-bg)] text-[var(--text-primary)] shadow-2xl"
+  return <div className="fixed inset-0 z-[110] bg-black/25 dark:bg-black/45 backdrop-blur-sm flex items-center justify-center p-6" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" className="w-full max-w-[640px] max-h-[85vh] flex flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--popover-bg)] backdrop-blur-2xl text-[var(--text-primary)] shadow-2xl"
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
       <header className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)]"><h2 id="shortcuts-title" className="text-sm font-semibold">Keyboard Shortcuts</h2><button ref={close} onClick={onClose} aria-label="Close keyboard shortcuts" className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10"><X size={16} /></button></header>
       <div className="overflow-y-auto px-5 py-4 space-y-5">{visibleGroups.map(([name, rows]) => <section key={name}>

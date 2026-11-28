@@ -8,7 +8,7 @@ import {
   Highlighter,
   Heading1, 
   Heading2, 
-  CheckSquare, 
+  CircleCheck, 
   List, 
   Quote,
   Code, 
@@ -139,7 +139,7 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         }`}
         title="Checklist" aria-label="Checklist" aria-pressed={editor.isActive('taskList')}
       >
-        <CheckSquare size={13.5} />
+        <CircleCheck size={13.5} />
       </button>
 
       <button

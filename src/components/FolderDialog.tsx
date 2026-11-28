@@ -61,28 +61,28 @@ export const FolderDialog: React.FC<FolderDialogProps> = ({ state, onClose, onCo
   const modalContent = (
     <div 
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-md animate-in fade-in duration-150 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/25 dark:bg-black/45 backdrop-blur-sm animate-in fade-in duration-150 p-4"
     >
       <div 
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm bg-white/95 dark:bg-[#202024]/95 backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl rounded-2xl overflow-hidden flex flex-col select-none animate-in zoom-in-95 duration-100"
+        className="w-full max-w-sm bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl rounded-2xl overflow-hidden flex flex-col select-none animate-in zoom-in-95 duration-100"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
             {isRename ? (
-              <Edit3 size={16} className="text-[var(--accent-color)]" />
+              <Edit3 size={16} strokeWidth={1.75} className="text-[var(--accent-ink)]" />
             ) : (
-              <FolderPlus size={16} className="text-[var(--accent-color)]" />
+              <FolderPlus size={16} strokeWidth={1.75} className="text-[var(--accent-ink)]" />
             )}
             <span>{state.title}</span>
           </div>
           <button 
             onClick={onClose}
-            className="p-1 rounded-lg text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="p-1 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           >
             <X size={15} />
           </button>
@@ -101,7 +101,7 @@ export const FolderDialog: React.FC<FolderDialogProps> = ({ state, onClose, onCo
               onChange={(e) => setFolderName(e.target.value)}
               placeholder="e.g. Work, Projects, Receipts"
               dir="auto"
-              className="w-full h-9 px-3 text-xs rounded-xl bg-black/5 dark:bg-white/10 border border-transparent focus:border-[var(--accent-border)] focus:bg-white dark:focus:bg-[#28282c] text-[var(--text-primary)] outline-none transition-all"
+              className="w-full h-9 px-3 text-xs rounded-lg bg-black/[0.045] dark:bg-white/[0.07] border border-transparent focus:border-[var(--accent-border)] focus:bg-[var(--editor-bg)] text-[var(--text-primary)] outline-none transition-all"
             />
           </div>
 
@@ -109,14 +109,14 @@ export const FolderDialog: React.FC<FolderDialogProps> = ({ state, onClose, onCo
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--text-primary)] transition-colors"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--text-primary)] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!folderName.trim()}
-              className="px-4 py-1.5 rounded-xl bg-[var(--accent-color)] text-[var(--accent-on-solid)] text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition-all"
+              className="px-4 py-1.5 rounded-lg bg-[var(--accent-color)] text-[var(--accent-on-solid)] text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition-all"
             >
               {isRename ? 'Rename' : 'Create Folder'}
             </button>

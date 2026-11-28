@@ -1021,7 +1021,7 @@ export const App: React.FC = () => {
         {/* Draggable Divider 1 (Sidebar <-> NoteList) */}
         <div
           onMouseDown={handleSidebarMouseDown}
-          className={`w-[4px] h-full cursor-col-resize hover:bg-[var(--accent-color)]/60 active:bg-[var(--accent-color)] z-20 shrink-0 select-none -mr-[2px] -ml-[2px] no-print ${
+          className={`w-[5px] h-full cursor-col-resize bg-transparent active:bg-[var(--accent-color)]/45 z-20 shrink-0 select-none -mr-[2.5px] -ml-[2.5px] no-print ${
             !sidebarVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
           } ${isResizing ? '' : 'transition-opacity duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)]'}`}
           title="Drag to resize sidebar"
@@ -1030,7 +1030,7 @@ export const App: React.FC = () => {
         {/* Pane 2: Note List (Resizable) */}
         <div 
           style={{ width: `${effectiveNoteListWidth}px` }}
-          className="notelist-pane h-full shrink-0 overflow-hidden no-print"
+          className={`notelist-pane ${sidebarVisible ? 'has-sidebar' : ''} h-full shrink-0 overflow-hidden no-print`}
         >
           <NoteList
             currentFolder={isTrashView ? 'Recently Deleted' : (selectedFolder.split('/').filter(Boolean).pop() || 'All Notes')}
@@ -1075,7 +1075,7 @@ export const App: React.FC = () => {
         {/* Draggable Divider 2 (NoteList <-> Editor) */}
         <div
           onMouseDown={handleNoteListMouseDown}
-          className="w-[4px] h-full cursor-col-resize hover:bg-[var(--accent-color)]/60 active:bg-[var(--accent-color)] transition-colors z-20 shrink-0 select-none -mr-[2px] -ml-[2px] no-print"
+          className="w-[5px] h-full cursor-col-resize bg-transparent active:bg-[var(--accent-color)]/45 transition-colors z-20 shrink-0 select-none -mr-[2.5px] -ml-[2.5px] no-print"
           title="Drag to resize note list"
         />
 

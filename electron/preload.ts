@@ -2,6 +2,7 @@ import type { CaptureShortcut, CaptureShortcutState } from './shortcuts';
 import { contextBridge, ipcRenderer } from 'electron';
 
 export const scribeAPI = {
+  getDateTimePreferences: () => ipcRenderer.invoke('system:dateTimeFormat') as Promise<{ locale: string; hour12?: boolean }>,
   titleBarDoubleClick: () => ipcRenderer.invoke('windows:titleBarDoubleClick') as Promise<void>,
   getZoomFactor: () => ipcRenderer.invoke('zoom:get') as Promise<number>,
   setZoomFactor: (factor: number) => ipcRenderer.invoke('zoom:set', factor) as Promise<number>,

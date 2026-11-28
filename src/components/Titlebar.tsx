@@ -83,15 +83,17 @@ export const Titlebar: React.FC<TitlebarProps> = (props) => {
         aria-hidden={!props.showSidebar}
       >
         {props.showSidebar && (
-          <button
-            onClick={props.onToggleSidebar}
-            className="chrome-button titlebar-no-drag"
-            aria-label="Hide folders"
-            title="Hide Folders (⌘\)"
-            aria-pressed={true}
-          >
-            <PanelLeft size={18} />
-          </button>
+          <div className="sidebar-toolbar-card">
+            <button
+              onClick={props.onToggleSidebar}
+              className="chrome-button titlebar-no-drag"
+              aria-label="Hide folders"
+              title="Hide Folders (⌘\)"
+              aria-pressed={true}
+            >
+              <PanelLeft size={16.5} strokeWidth={1.75} />
+            </button>
+          </div>
         )}
       </div>
       <div
@@ -106,16 +108,16 @@ export const Titlebar: React.FC<TitlebarProps> = (props) => {
             title="Show Folders (⌘\)"
             aria-pressed={false}
           >
-            <PanelLeft size={18} />
+            <PanelLeft size={16.5} strokeWidth={1.75} />
           </button>
         )}
         <div className="navigation-history titlebar-no-drag">
-          <button onClick={props.onGoBack} disabled={!props.canGoBack} className="chrome-button" aria-label="Back" title="Back (⌘[)"><ChevronLeft size={17} /></button>
-          <button onClick={props.onGoForward} disabled={!props.canGoForward} className="chrome-button" aria-label="Forward" title="Forward (⌘])"><ChevronRight size={17} /></button>
+          <button onClick={props.onGoBack} disabled={!props.canGoBack} className="chrome-button" aria-label="Back" title="Back (⌘[)"><ChevronLeft size={16} strokeWidth={1.75} /></button>
+          <button onClick={props.onGoForward} disabled={!props.canGoForward} className="chrome-button" aria-label="Forward" title="Forward (⌘])"><ChevronRight size={16} strokeWidth={1.75} /></button>
         </div>
         <div className="library-search titlebar-no-drag">
-          <Search size={14} aria-hidden="true" />
-          <input ref={props.searchInputRef} aria-label="Search notes" placeholder="Search notes" value={props.searchQuery} dir="auto"
+          <Search size={13.5} strokeWidth={1.75} aria-hidden="true" />
+          <input ref={props.searchInputRef} aria-label="Search notes" placeholder="Search" value={props.searchQuery} dir="auto"
             onChange={event => props.onSearchChange(event.target.value)}
             onKeyDown={event => {
               if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); props.onSearchChange(''); }
@@ -130,10 +132,10 @@ export const Titlebar: React.FC<TitlebarProps> = (props) => {
       <div ref={props.toolbarRef} id="editor-toolbar-slot" className="editor-toolbar-slot" />
       {documentMode && <span className="document-name" dir="auto" title={props.documentPath}>{props.documentTitle}</span>}
       <div className={`save-status ${saveFailed ? 'save-status-error' : ''}`} role="status" aria-live="polite" title={props.lastSavedText || 'All changes saved'}>
-        {saveFailed ? <><AlertTriangle size={15} /><span>{props.lastSavedText}</span></> : showSaving ? <RefreshCw size={13} className="animate-spin" /> : <Check size={13} />}
+        {saveFailed ? <><AlertTriangle size={14} strokeWidth={1.75} /><span>{props.lastSavedText}</span></> : showSaving ? <RefreshCw size={13} strokeWidth={1.75} className="animate-spin opacity-60" /> : null}
         {!saveFailed && <span className="sr-only">{showSaving ? 'Saving changes' : props.lastSavedText ? 'All changes saved' : ''}</span>}
       </div>
-      <Popover label="More actions" align="right" triggerClassName="chrome-button" trigger={<MoreHorizontal size={18} />}>
+      <Popover label="More actions" align="right" triggerClassName="chrome-button" trigger={<MoreHorizontal size={16.5} strokeWidth={1.75} />}>
         {close => <>{actions.map(({ label, icon: Icon, run, ...action }) => <button key={label} className="menu-item" onClick={() => { close(); run(); }}><Icon size={15} /><span>{label}</span>{'shortcut' in action && <kbd>{action.shortcut}</kbd>}</button>)}</>}
       </Popover>
     </div>

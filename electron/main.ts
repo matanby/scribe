@@ -761,7 +761,30 @@ app.on('window-all-closed', () => {
   }
 });
 
+function getSystemDateTimePreferences(): { locale: string; hour12?: boolean } {
+  const fallback = app.getSystemLocale() || app.getLocale() || 'en-US';
+  if (process.platform !== 'darwin') return { locale: fallback };
+
+  let locale = fallback;
+  try {
+    const raw = systemPreferences.getUserDefault('AppleLocale', 'string') || fallback;
+    const tag = raw.split('@')[0].replace(/_/g, '-');
+    const canonical = Intl.getCanonicalLocales(tag)[0];
+    if (canonical) locale = canonical;
+  } catch {}
+
+  try {
+    const force24 = systemPreferences.getUserDefault('AppleICUForce24HourTime', 'boolean');
+    if (force24 === true) return { locale, hour12: false };
+    const force12 = systemPreferences.getUserDefault('AppleICUForce12HourTime', 'boolean');
+    if (force12 === true) return { locale, hour12: true };
+  } catch {}
+
+  return { locale };
+}
+
 // IPC Handlers scoped per window
+ipcMain.handle('system:dateTimeFormat', () => getSystemDateTimePreferences());
 ipcMain.handle('windows:titleBarDoubleClick', event => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win || !allWindows.has(win) || win.isFullScreen()) return;

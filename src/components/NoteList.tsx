@@ -11,6 +11,7 @@ import {
   MoreHorizontal, SquarePen, Search
 } from 'lucide-react';
 import { Popover } from './Popover';
+import { formatListDate, useSystemDateTimePreferences } from '../utils/dateTime';
 
 interface NoteListProps {
   currentFolder: string;
@@ -57,29 +58,6 @@ function highlightExcerpt(text: string, query: string): React.ReactNode {
   parts.push(text.slice(cursor)); return parts;
 }
 
-function formatDate(timestamp: number): string {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const isToday = date.toDateString() === now.toDateString();
-
-  if (isToday) {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) {
-    return 'Yesterday';
-  }
-
-  const sameYear = date.getFullYear() === now.getFullYear();
-  if (sameYear) {
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-  }
-
-  return date.toLocaleDateString([], { year: '2-digit', month: 'short', day: 'numeric' });
-}
-
 interface NoteGroup {
   title: string;
   notes: NoteMeta[];
@@ -119,6 +97,7 @@ export const NoteList: React.FC<NoteListProps> = ({
 }) => {
   const noteRefs = useRef(new Map<string, HTMLDivElement>());
   const listRef = useRef<HTMLDivElement>(null);
+  const dateTimePrefs = useSystemDateTimePreferences();
   const [pinnedCollapsed, setPinnedCollapsed] = useState(() => {
     try { return localStorage.getItem('scribe_pinned_collapsed') === 'true'; }
     catch { return false; }
@@ -246,7 +225,7 @@ export const NoteList: React.FC<NoteListProps> = ({
       } else if (diff < thirtyDays) {
         previous30Days.push(note);
       } else {
-        const yearOrMonth = date.toLocaleDateString([], { month: 'long', year: 'numeric' });
+        const yearOrMonth = date.toLocaleDateString(dateTimePrefs.locale, { month: 'long', year: 'numeric' });
         if (!older[yearOrMonth]) older[yearOrMonth] = [];
         older[yearOrMonth].push(note);
       }
@@ -268,7 +247,7 @@ export const NoteList: React.FC<NoteListProps> = ({
     }
 
     return { pinnedNotes: pinned, groupedNotes: groups };
-  }, [notes, pinnedIds, sortMode, isTrash, searchQuery]);
+  }, [notes, pinnedIds, sortMode, isTrash, searchQuery, dateTimePrefs.locale]);
 
   // Navigate the visible order, including the pinned section and date groups.
   const orderedNotes = useMemo(() => [
@@ -299,7 +278,7 @@ export const NoteList: React.FC<NoteListProps> = ({
   const renderNoteCard = (note: NoteMeta) => {
     const isSelected = selectedNoteId === note.id || selectedNoteId === note.filePath;
     const isPinned = pinnedIds.has(note.filePath) || note.frontmatter?.pinned;
-    const displayDate = formatDate(note.modifiedAt);
+    const displayDate = formatListDate(note.modifiedAt, dateTimePrefs);
 
     return (
       <div
@@ -328,7 +307,7 @@ export const NoteList: React.FC<NoteListProps> = ({
           e.dataTransfer.effectAllowed = 'move';
         }}
         title={compact ? `${note.title || 'Untitled Note'}${note.folder ? ` · ${note.folder}` : ''} · ${displayDate}` : undefined}
-        className={`note-list-row group relative px-3.5 rounded-lg ${compact ? 'py-2' : 'py-2.5'} cursor-pointer transition-colors duration-150 select-none ${
+        className={`note-list-row group relative px-3.5 rounded-[11px] ${compact ? 'py-2' : 'py-3'} cursor-pointer transition-colors duration-150 select-none ${
           isSelected
             ? 'bg-[var(--card-active)] text-[var(--text-primary)]'
             : 'hover:bg-[var(--card-hover)] text-[var(--text-primary)]'
@@ -452,27 +431,27 @@ export const NoteList: React.FC<NoteListProps> = ({
             title={compact ? 'Show note previews' : 'Compact view: hide note previews'}
             className={`chrome-button ${compact ? 'bg-[var(--accent-light)] text-[var(--accent-ink)]' : 'text-[var(--text-secondary)]'}`}
           >
-            <List size={14} />
+            <List size={14} strokeWidth={1.75} />
           </button>
           {isTrash ? (
             onEmptyTrash && notes.length > 0 && (
               <button
                 onClick={onEmptyTrash}
-                className="px-2 py-1 rounded-md text-[11px] text-red-500 hover:bg-red-500/10 font-medium transition-colors"
+                className="px-2.5 py-1 rounded-full text-[11px] text-red-500 hover:bg-red-500/10 font-medium transition-colors"
               >
                 Empty Trash
               </button>
             )
           ) : (
             <>
-              <Popover label="Sort notes" align="right" triggerClassName="chrome-button" trigger={<ArrowUpDown size={14} />}>
+              <Popover label="Sort notes" align="right" triggerClassName="chrome-button" trigger={<ArrowUpDown size={14} strokeWidth={1.75} />}>
                 {close => <>
                   <p className="px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)]">Sort notes by</p>
                   {sortOptions.map(option => <button key={option.id} className="menu-item" aria-pressed={sortMode === option.id} onClick={() => { onSortChange(option.id); close(); }}><span>{option.label}</span>{sortMode === option.id && <Check size={14} />}</button>)}
                 </>}
               </Popover>
               <button onClick={onNewNote} className="chrome-button text-[var(--accent-ink)]" aria-label="New note" title="New Note (⌘N)">
-                <SquarePen size={17} />
+                <SquarePen size={16.5} strokeWidth={1.75} />
               </button>
             </>
           )}
@@ -526,7 +505,7 @@ export const NoteList: React.FC<NoteListProps> = ({
             {/* Timeframe Grouped Sections */}
             {groupedNotes.map(group => (
               <div key={group.title} className="space-y-0.5">
-                <div className="px-2.5 pt-1.5 pb-0.5 text-[11.5px] font-semibold text-[var(--text-secondary)] flex items-center justify-between">
+                <div className="px-2.5 pt-2.5 pb-1 text-[11.5px] font-semibold text-[var(--text-secondary)] flex items-center justify-between">
                   <span>{group.title}</span>
                 </div>
                 <div>

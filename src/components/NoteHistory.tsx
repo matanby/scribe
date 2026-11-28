@@ -4,18 +4,14 @@ import { Clock3, FileText, RotateCcw, X } from 'lucide-react';
 import { NoteMeta } from '../types';
 import { useFocusTrap } from '../utils/useFocusTrap';
 import { NotePreview } from './NotePreview';
+import { formatFullDateTime, formatHistoryDate, useSystemDateTimePreferences } from '../utils/dateTime';
 
 interface Version { id: string; savedAt: number; excerpt: string; wordCount: number }
 interface Props { note: NoteMeta; currentMarkdown: string; onClose: () => void; onRestore: (id: string) => Promise<void> }
 const CURRENT = 'current';
-const dateLabel = (timestamp: number) => {
-  const date = new Date(timestamp), today = new Date(), yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  const day = date.toDateString() === today.toDateString() ? 'Today' : date.toDateString() === yesterday.toDateString() ? 'Yesterday' : date.toLocaleDateString([], { month: 'short', day: 'numeric', ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
-  return `${day}, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-};
 
 export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, onRestore }) => {
+  const dateTimePrefs = useSystemDateTimePreferences();
   const [versions, setVersions] = useState<Version[]>([]);
   const [selected, setSelected] = useState(CURRENT);
   const [preview, setPreview] = useState<{ id: string; markdown: string } | null>(null);
@@ -64,17 +60,17 @@ export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, o
   const row = (id: string, label: string, excerpt: string, words?: number) => <button key={id} ref={element => { if (element) rowRefs.current.set(id, element); else rowRefs.current.delete(id); }}
     type="button" role="option" aria-selected={selected === id} tabIndex={selected === id ? 0 : -1} disabled={busy}
     onClick={() => select(id)} onKeyDown={event => navigate(event, id)}
-    title={id === CURRENT ? 'The note as it is now' : new Date(versions.find(item => item.id === id)!.savedAt).toLocaleString()}
+    title={id === CURRENT ? 'The note as it is now' : formatFullDateTime(versions.find(item => item.id === id)!.savedAt, dateTimePrefs)}
     className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${selected === id ? 'bg-[var(--card-active)]' : 'hover:bg-[var(--card-hover)]'}`}>
     <span className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">{id === CURRENT ? <FileText size={13} /> : <Clock3 size={13} />}<span>{label}</span></span>
     <span dir="auto" className="block text-left text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-2 mt-1.5">{excerpt || 'Empty note'}</span>
     {words !== undefined && <span className="block text-[11px] text-[var(--text-tertiary)] mt-1">{words.toLocaleString()} {words === 1 ? 'word' : 'words'}</span>}
   </button>;
 
-  return createPortal(<div className="fixed inset-0 z-[100] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
+  return createPortal(<div className="fixed inset-0 z-[100] bg-black/25 dark:bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
     onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
     <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="history-title" tabIndex={-1}
-      className="w-full max-w-[1040px] h-[85vh] max-h-[860px] flex flex-col rounded-xl shadow-2xl border border-[var(--border-color)] bg-[var(--editor-bg)] text-[var(--text-primary)] overflow-hidden"
+      className="w-full max-w-[1040px] h-[85vh] max-h-[860px] flex flex-col rounded-2xl shadow-2xl border border-[var(--border-color)] bg-[var(--popover-bg)] backdrop-blur-2xl text-[var(--text-primary)] overflow-hidden"
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!busy) onClose(); } }}>
       <header className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[var(--border-color)]">
         <div className="min-w-0"><h2 id="history-title" className="text-sm font-semibold">Version History</h2><p dir="auto" className="text-left text-xs text-[var(--text-secondary)] truncate mt-1">{note.title}</p></div>
@@ -85,7 +81,7 @@ export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, o
           <div role="listbox" aria-label="Note versions. Use arrow keys to browse." aria-orientation="vertical" className="flex-1 overflow-y-auto p-2 space-y-1">
             {row(CURRENT, 'Current version', 'The note as it is now')}
             <p className="px-3 pt-3 pb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Previous versions{versions.length ? ` · ${versions.length}` : ''}</p>
-            {versions.map(item => row(item.id, dateLabel(item.savedAt), item.excerpt, item.wordCount))}
+            {versions.map(item => row(item.id, formatHistoryDate(item.savedAt, dateTimePrefs), item.excerpt, item.wordCount))}
             {listLoading && <p role="status" className="px-3 py-3 text-xs text-[var(--text-secondary)]">Loading versions…</p>}
             {listError && <p role="alert" className="px-3 py-3 text-xs text-red-500">{listError}</p>}
             {!listLoading && !listError && !versions.length && <p className="px-3 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">Previous versions will appear here as you edit this note.</p>}
@@ -93,7 +89,7 @@ export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, o
         </aside>
         <section className="flex-1 min-w-0 flex flex-col" aria-label="Version preview" aria-busy={loading}>
           <div className="px-6 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] flex items-center justify-between gap-3">
-            <span>{current ? 'Current version' : version ? dateLabel(version.savedAt) : 'Previous version'}</span><span className="shrink-0">Read only</span>
+            <span>{current ? 'Current version' : version ? formatHistoryDate(version.savedAt, dateTimePrefs) : 'Previous version'}</span><span className="shrink-0">Read only</span>
           </div>
           <div ref={previewScroll} tabIndex={0} aria-label="Preview content" className="flex-1 overflow-y-auto px-6 sm:px-8 py-6">
             {loading ? <p role="status" className="text-sm text-[var(--text-secondary)]">Loading preview…</p> : previewError ? <p role="alert" className="text-sm text-red-500">{previewError}</p> : <>
