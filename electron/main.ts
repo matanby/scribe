@@ -1223,14 +1223,16 @@ ipcMain.handle('contextMenu:note', async (event, { note, isPinned, isTrash, fold
         };
 
         const folderItems = buildFolderSubmenu(folders[0]?.children || []);
-        folderItems.unshift({
-          label: 'All Notes (Root)',
+        const rootEntry: MenuItemConstructorOptions[] = [];
+        if (folderItems.length > 0) rootEntry.push({ type: 'separator' });
+        rootEntry.push({
+          label: 'Uncategorized',
           click: () => resolve({ action: 'moveToFolder', filePath: note.filePath, targetPath: folders[0]?.path })
         });
 
         template.push({
           label: 'Move to Folder',
-          submenu: folderItems
+          submenu: [...folderItems, ...rootEntry]
         });
       }
 

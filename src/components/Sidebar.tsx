@@ -13,6 +13,7 @@ import { FolderNode, NotesTree } from '../types';
 import { FolderDialog, FolderDialogState } from './FolderDialog';
 import { FolderAppearance, FolderIconPicker, folderIconComponent } from './FolderIconPicker';
 import { confirmDestructive } from '../utils/dialogs';
+import { TRASH_FOLDER, ROOT_NOTES_FOLDER, countRootNotes } from '../utils/folders';
 
 interface SidebarProps {
   tree: NotesTree | null;
@@ -100,7 +101,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const handleFolderContextMenu = async (folderPath: string, folderName: string, isRoot: boolean, e: React.MouseEvent) => {
+  const handleFolderContextMenu = async (
+    folderPath: string,
+    folderName: string,
+    isRoot: boolean,
+    e: React.MouseEvent,
+    appearanceRelativePath?: string
+  ) => {
     e.preventDefault();
     e.stopPropagation();
     const anchor = { x: e.clientX, y: e.clientY };
@@ -120,7 +127,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (res?.action) {
         if (res.action === 'customizeIcon') {
           setPickerAnchor(anchor);
-          setOpenPicker(`${tree?.rootPath || ''}:${isRoot ? '/' : folderPath.replace(`${tree?.rootPath || ''}/`, '')}`);
+          const relPath = appearanceRelativePath ?? (isRoot ? '/' : folderPath.replace(`${tree?.rootPath || ''}/`, ''));
+          setOpenPicker(`${tree?.rootPath || ''}:${relPath}`);
         } else if (res.action === 'newNote') {
           onNewNoteInFolder?.(folderPath);
         } else if (res.action === 'newSubfolder') {
@@ -200,6 +208,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const rootAppearance = folderAppearances[rootKey]?.['/'];
   const RootIcon = folderIconComponent(rootAppearance?.icon);
   const rootAppearanceKey = `${rootKey}:/`;
+  const rootNotesCount = countRootNotes(tree?.allNotes || []);
+  const notesAppearance = folderAppearances[rootKey]?.[ROOT_NOTES_FOLDER];
+  const NotesIcon = folderIconComponent(notesAppearance?.icon);
+  const notesAppearanceKey = `${rootKey}:${ROOT_NOTES_FOLDER}`;
+
+  const moveTreeItemFocus = (event: React.KeyboardEvent<HTMLElement>) => {
+    event.preventDefault();
+    const rows = Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') || []).filter(row => !row.closest('[aria-hidden="true"]'));
+    const index = rows.indexOf(event.currentTarget);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+    rows[next]?.focus();
+  };
 
   const renderFolderNode = (node: FolderNode, depth = 0) => {
     const isSelected = selectedFolder === node.relativePath;
@@ -226,11 +246,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             if (event.key === 'ArrowRight' && hasChildren) { event.preventDefault(); setCollapsed(previous => ({ ...previous, [node.path]: false })); }
             if (event.key === 'ArrowLeft' && hasChildren && isExpanded) { event.preventDefault(); setCollapsed(previous => ({ ...previous, [node.path]: true })); }
             if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-              event.preventDefault();
-              const rows = Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') || []).filter(row => !row.closest('[aria-hidden="true"]'));
-              const index = rows.indexOf(event.currentTarget);
-              const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
-              rows[next]?.focus();
+              moveTreeItemFocus(event);
             }
           }}
           onClick={() => onSelectFolder(node.relativePath)}
@@ -329,15 +345,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Recently Deleted */}
         <button
           type="button"
-          aria-current={selectedFolder === '__TRASH__' ? 'page' : undefined}
-          onClick={() => onSelectFolder('__TRASH__')}
-          onDragOver={(e) => handleDragOver('__TRASH__', e)}
-          onDragLeave={(e) => handleDragLeave('__TRASH__', e)}
+          aria-current={selectedFolder === TRASH_FOLDER ? 'page' : undefined}
+          onClick={() => onSelectFolder(TRASH_FOLDER)}
+          onDragOver={(e) => handleDragOver(TRASH_FOLDER, e)}
+          onDragLeave={(e) => handleDragLeave(TRASH_FOLDER, e)}
           onDrop={(e) => handleDrop('', true, e)}
           className={`w-full flex items-center justify-between gap-2 ps-2 pe-2.5 py-[7px] rounded-[9px] text-[13px] cursor-pointer transition-colors ${
-            dragOverTarget === '__TRASH__'
+            dragOverTarget === TRASH_FOLDER
               ? 'ring-2 ring-red-500 bg-red-500/20 text-red-500'
-              : selectedFolder === '__TRASH__'
+              : selectedFolder === TRASH_FOLDER
               ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
               : 'text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
           }`}
@@ -356,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Folders hierarchy */}
       <div className="flex-1 min-h-0 overflow-y-auto space-y-0.5 pb-3">
         <div
-          onContextMenu={(e) => tree?.rootPath && handleFolderContextMenu(tree.rootPath, rootFolderName, true, e)}
+          onContextMenu={(e) => tree?.rootPath && handleFolderContextMenu(tree.rootPath, rootFolderName, true, e, '/')}
           className="relative flex items-center justify-between gap-2 ps-2 pe-2.5 py-1"
         >
           <button
@@ -385,18 +401,52 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <div className="overflow-hidden">
-            <div role="tree" aria-label="Notes folders">{tree?.folders.map(rootNode =>
-              rootNode.children.length > 0 ? (
-                rootNode.children.map(child => renderFolderNode(child, 0))
-              ) : (
-                <div
-                  key={`empty-${rootNode.path}`}
-                  className="px-2.5 py-2 text-[11px] text-[var(--text-secondary)] italic opacity-60"
-                >
-                  No subfolders
+            <div role="tree" aria-label="Notes folders">
+              {tree?.folders.flatMap(rootNode => rootNode.children.map(child => renderFolderNode(child, 0)))}
+              {tree && (
+                <div className="select-none">
+                  <div
+                    role="treeitem"
+                    tabIndex={0}
+                    data-folder-path={ROOT_NOTES_FOLDER}
+                    aria-label="Uncategorized"
+                    aria-selected={selectedFolder === ROOT_NOTES_FOLDER}
+                    onKeyDown={event => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectFolder(ROOT_NOTES_FOLDER); }
+                      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                        moveTreeItemFocus(event);
+                      }
+                    }}
+                    onClick={() => onSelectFolder(ROOT_NOTES_FOLDER)}
+                    onContextMenu={(e) => tree.rootPath && handleFolderContextMenu(tree.rootPath, 'Uncategorized', true, e, ROOT_NOTES_FOLDER)}
+                    onDragOver={(e) => handleDragOver(ROOT_NOTES_FOLDER, e)}
+                    onDragLeave={(e) => handleDragLeave(ROOT_NOTES_FOLDER, e)}
+                    onDrop={(e) => tree.rootPath && handleDrop(tree.rootPath, false, e)}
+                    style={{ paddingInlineStart: '8px' }}
+                    className={`folder-item group relative flex items-center justify-between gap-2 pe-2.5 py-[7px] rounded-[9px] text-[13px] cursor-pointer transition-colors ${
+                      dragOverTarget === ROOT_NOTES_FOLDER
+                        ? 'ring-2 ring-[var(--accent-color)] bg-[var(--card-active)]'
+                        : selectedFolder === ROOT_NOTES_FOLDER
+                        ? 'bg-[var(--sidebar-selected)] text-[var(--text-primary)] font-medium'
+                        : 'text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      <span className="w-3.5 shrink-0" aria-hidden="true" />
+                      {notesAppearance?.emoji ? <span aria-hidden="true" className="w-[15px] text-center text-[13px] leading-none shrink-0">{notesAppearance.emoji}</span> :
+                        <NotesIcon size={15} aria-hidden="true" style={{ color: notesAppearance?.color || 'var(--accent-color)' }} className="shrink-0 transition-transform duration-150" />}
+                      <span className="truncate text-start" dir="auto">Uncategorized</span>
+                    </div>
+
+                    <span className="text-[11px] text-[var(--text-secondary)] font-normal tabular-nums shrink-0">{rootNotesCount}</span>
+                    {openPicker === notesAppearanceKey && <FolderIconPicker anchor={pickerAnchor} value={notesAppearance} onClose={() => setOpenPicker(null)} onChange={value => {
+                      updateFolderAppearance(rootKey, ROOT_NOTES_FOLDER, value);
+                    }} />}
+                  </div>
                 </div>
-              )
-            )}</div>
+              )}
+            </div>
           </div>
         </div>
       </div>

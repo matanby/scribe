@@ -8,6 +8,18 @@ import { LinkEditor } from '../src/components/LinkEditor';
 import { NoteList } from '../src/components/NoteList';
 import { Titlebar } from '../src/components/Titlebar';
 import { AppearanceModal } from '../src/components/AppearanceModal';
+import { Sidebar } from '../src/components/Sidebar';
+import { NoteInfo } from '../src/components/NoteInfo';
+import {
+  ROOT_NOTES_FOLDER,
+  TRASH_FOLDER,
+  isRootNote,
+  countRootNotes,
+  noteMatchesFolder,
+  folderDisplayName,
+  isValidSelectedFolder
+} from '../src/utils/folders';
+import { NotesTree } from '../src/types';
 import { createPortal } from 'react-dom';
 import { runWritingTests } from './writing.renderer.test';
 
@@ -172,6 +184,116 @@ import { runWritingTests } from './writing.renderer.test';
   const beforeEscape = closed;
   await key(document.querySelector('#link-address')!, 'Escape');
   check('Escape dismisses link editing without changing content', closed === beforeEscape + 1 && editor.getText().includes('useful words'));
+
+  // Folder helper unit checks
+  const rootNote = { id: '/vault/Loose.md', filePath: '/vault/Loose.md', fileName: 'Loose.md', title: 'Loose', snippet: '', folder: '/', modifiedAt: 1, createdAt: 1 };
+  const literalUncategorizedSubfolderNote = { id: '/vault/Uncategorized/Sub.md', filePath: '/vault/Uncategorized/Sub.md', fileName: 'Sub.md', title: 'Sub', snippet: '', folder: 'Uncategorized', modifiedAt: 1, createdAt: 1 };
+  const workNote = { id: '/vault/Work/Plan.md', filePath: '/vault/Work/Plan.md', fileName: 'Plan.md', title: 'Plan', snippet: '', folder: 'Work', modifiedAt: 1, createdAt: 1 };
+  check('isRootNote identifies root notes only', isRootNote(rootNote) && isRootNote({ folder: '' }) && !isRootNote(literalUncategorizedSubfolderNote) && !isRootNote(workNote));
+  check('countRootNotes excludes subfolder notes', countRootNotes([rootNote, literalUncategorizedSubfolderNote, workNote]) === 1);
+  check('noteMatchesFolder keeps ROOT_NOTES_FOLDER distinct from a subfolder named Uncategorized',
+    noteMatchesFolder(rootNote, ROOT_NOTES_FOLDER) &&
+    !noteMatchesFolder(literalUncategorizedSubfolderNote, ROOT_NOTES_FOLDER) &&
+    !noteMatchesFolder(rootNote, 'Uncategorized') &&
+    noteMatchesFolder(literalUncategorizedSubfolderNote, 'Uncategorized') &&
+    noteMatchesFolder(rootNote, '') &&
+    !noteMatchesFolder(rootNote, TRASH_FOLDER));
+  check('folderDisplayName formats smart views and folder paths',
+    folderDisplayName('') === 'All Notes' &&
+    folderDisplayName(ROOT_NOTES_FOLDER) === 'Uncategorized' &&
+    folderDisplayName(TRASH_FOLDER) === 'Recently Deleted' &&
+    folderDisplayName('Work/Projects', false) === 'Projects' &&
+    folderDisplayName('Work/Projects', true) === 'Work/Projects');
+
+  const sampleTree: NotesTree = {
+    rootPath: '/vault',
+    folders: [{
+      name: 'Notes',
+      path: '/vault',
+      relativePath: '',
+      noteCount: 3,
+      children: [{ name: 'Work', path: '/vault/Work', relativePath: 'Work', noteCount: 2, children: [] }]
+    }],
+    allNotes: [rootNote, workNote, { ...workNote, id: '/vault/Work/Two.md', filePath: '/vault/Work/Two.md', fileName: 'Two.md', title: 'Two' }],
+    trashNotes: [],
+    trashCount: 0
+  };
+  check('isValidSelectedFolder validates special views and real folders',
+    isValidSelectedFolder('', sampleTree.folders) &&
+    isValidSelectedFolder(ROOT_NOTES_FOLDER, sampleTree.folders) &&
+    isValidSelectedFolder(TRASH_FOLDER, sampleTree.folders) &&
+    isValidSelectedFolder('Work', sampleTree.folders) &&
+    !isValidSelectedFolder('Missing', sampleTree.folders));
+
+  (window as any).scribeAPI = {
+    ...(window as any).scribeAPI,
+    loadFolderAppearances: async () => ({}),
+    saveFolderAppearances: async () => {}
+  };
+  let selectedFolderArg = '';
+  let movedNoteArgs: [string, string] | null = null;
+  const renderSidebar = (treeData: NotesTree, currentFolder: string) => render(
+    <Sidebar
+      tree={treeData}
+      selectedFolder={currentFolder}
+      onSelectFolder={path => { selectedFolderArg = path; }}
+      allNotesCount={treeData.allNotes.length}
+      onOpenFolderDialog={() => {}}
+      onOpenAppearance={() => {}}
+      onMoveNote={(filePath, target) => { movedNoteArgs = [filePath, target]; }}
+    />
+  );
+
+  await renderSidebar(sampleTree, '');
+  const treeItems = Array.from(host.querySelectorAll<HTMLElement>('[role="tree"] [role="treeitem"]'));
+  check('default Uncategorized row renders at bottom of folder tree with root-only count',
+    treeItems.length === 2 &&
+    treeItems[0].dataset.folderPath === 'Work' &&
+    treeItems[1].dataset.folderPath === ROOT_NOTES_FOLDER &&
+    treeItems[1].textContent?.includes('Uncategorized') &&
+    treeItems[1].textContent?.includes('1') &&
+    !treeItems[1].textContent?.includes('3'));
+
+  await click(treeItems[1]);
+  check('clicking Uncategorized row selects ROOT_NOTES_FOLDER', selectedFolderArg === ROOT_NOTES_FOLDER);
+  await renderSidebar(sampleTree, ROOT_NOTES_FOLDER);
+  const selectedNotesRow = host.querySelector<HTMLElement>(`[data-folder-path="${ROOT_NOTES_FOLDER}"]`)!;
+  check('selected Uncategorized row sets aria-selected', selectedNotesRow.getAttribute('aria-selected') === 'true');
+
+  selectedNotesRow.focus();
+  await key(selectedNotesRow, 'ArrowUp');
+  const workRow = host.querySelector<HTMLElement>('[data-folder-path="Work"]')!;
+  check('ArrowUp from Uncategorized focuses last subfolder', document.activeElement === workRow);
+  await key(workRow, 'ArrowDown');
+  check('ArrowDown from last subfolder returns focus to Uncategorized', document.activeElement === selectedNotesRow);
+
+  await act(async () => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', '/vault/Work/Plan.md');
+    selectedNotesRow.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  });
+  check('dropping a note onto Uncategorized moves it to vault root', movedNoteArgs?.[0] === '/vault/Work/Plan.md' && movedNoteArgs?.[1] === '/vault');
+
+  const noRootNotesTree: NotesTree = {
+    rootPath: '/vault-empty',
+    folders: [{ name: 'Notes', path: '/vault-empty', relativePath: '', noteCount: 0, children: [] }],
+    allNotes: [],
+    trashNotes: [],
+    trashCount: 0
+  };
+  await renderSidebar(noRootNotesTree, '');
+  const emptyNotesRow = host.querySelector<HTMLElement>(`[data-folder-path="${ROOT_NOTES_FOLDER}"]`);
+  check('Uncategorized row stays visible with count 0 even with no subfolders or root notes',
+    !!emptyNotesRow && emptyNotesRow.textContent?.includes('0') && !host.textContent?.includes('No subfolders'));
+
+  let noteInfoFolder = '';
+  await render(<NoteInfo note={rootNote} wordCount={5} onSelectFolder={folder => { noteInfoFolder = folder; }} />);
+  await click(host.querySelector('[aria-label="Note information"]')!);
+  const noteInfoBtn = document.querySelector<HTMLButtonElement>('button[title="Go to Uncategorized"]');
+  check('NoteInfo displays Uncategorized for root notes', !!noteInfoBtn && noteInfoBtn.textContent?.includes('Uncategorized'));
+  await click(noteInfoBtn!);
+  check('NoteInfo navigates root note to ROOT_NOTES_FOLDER', noteInfoFolder === ROOT_NOTES_FOLDER);
+
   await act(async () => { root.unmount(); });
   editor.destroy(); host.remove(); outside.remove(); editorHost.remove();
   results.push(...await runWritingTests());

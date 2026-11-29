@@ -1,5 +1,9 @@
 # Repository guidance
 
+## Communication
+
+- Do not include low-level implementation details in responses—avoid listing which files, functions, symbols, or code paths were changed. Describe changes in plain, user-facing terms instead.
+
 ## Product and architecture
 
 - Keep notes as interoperable Markdown files. Do not introduce a proprietary note store.

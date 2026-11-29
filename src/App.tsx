@@ -6,8 +6,16 @@ import { Titlebar } from './components/Titlebar';
 import { Sidebar } from './components/Sidebar';
 import { NoteList } from './components/NoteList';
 import { AppearanceSettings, loadAppearanceSettings, applyAppearanceToDocument, resolveNoteFontSize, DEFAULT_NOTE_FONT_SIZE, MIN_NOTE_FONT_SIZE, MAX_NOTE_FONT_SIZE } from './utils/appearance';
-import { NoteMeta, NoteFocusRequest, NotesTree, SortMode, FolderNode } from './types';
+import { NoteMeta, NoteFocusRequest, NotesTree, SortMode } from './types';
 import { confirmDestructive, showMessage } from './utils/dialogs';
+import {
+  TRASH_FOLDER,
+  ROOT_NOTES_FOLDER,
+  isRootNote,
+  noteMatchesFolder,
+  folderDisplayName,
+  isValidSelectedFolder
+} from './utils/folders';
 
 // Start downloading the editor while the shell mounts and the note index loads.
 const editorModule = import('./components/Editor');
@@ -269,8 +277,7 @@ export const App: React.FC = () => {
         const session = documentMode ? null : readStored<{ folder: string; note: string | null } | null>(`scribe_session:${data.rootPath}`, null);
         if (session) {
           restoredPath = session.note || undefined;
-          const folders = (nodes: FolderNode[]): string[] => nodes.flatMap(node => [node.relativePath, ...folders(node.children)]);
-          setSelectedFolder(session.folder === '__TRASH__' || folders(data.folders).includes(session.folder) ? session.folder : '');
+          setSelectedFolder(isValidSelectedFolder(session.folder, data.folders) ? session.folder : '');
         } else setSelectedFolder('');
       }
       setTree(data);
@@ -306,7 +313,7 @@ export const App: React.FC = () => {
     const data = await loadTree(restoredPath);
     if (data?.rootPath === entry.root && entry.root === rootRef.current) {
       const note = data?.allNotes.find(note => note.filePath === restoredPath);
-      setSelectedFolder(note?.folder && note.folder !== '/' ? note.folder : '');
+      setSelectedFolder(prev => note && !isRootNote(note) ? note.folder : (prev === ROOT_NOTES_FOLDER ? ROOT_NOTES_FOLDER : ''));
       setSearchQuery('');
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-list-row[aria-current="true"]')?.focus());
     }
@@ -358,9 +365,8 @@ export const App: React.FC = () => {
     setSearchQuery('');
     const inTrash = !!tree?.trashNotes.some(note => note.filePath === target.filePath);
     setSelectedFolder(folder => {
-      if (inTrash) return '__TRASH__';
-      const noteFolder = target.folder.replace(/^\//, '');
-      return folder !== '__TRASH__' && (!folder || noteFolder === folder || noteFolder.startsWith(`${folder}/`)) ? folder : '';
+      if (inTrash) return TRASH_FOLDER;
+      return folder !== TRASH_FOLDER && noteMatchesFolder(target, folder) ? folder : '';
     });
     setSelectedNote(target);
     setHistory(prev => ({ ...prev, index: nextIndex }));
@@ -553,13 +559,13 @@ export const App: React.FC = () => {
     if (documentMode) return;
     try {
       const root = tree?.rootPath || '';
-      const folderPath = selectedFolder && selectedFolder !== '__TRASH__' ? `${root}/${selectedFolder}` : root;
+      const folderPath = selectedFolder && selectedFolder !== TRASH_FOLDER && selectedFolder !== ROOT_NOTES_FOLDER ? `${root}/${selectedFolder}` : root;
       const newNote = await window.scribeAPI.createNote({
         folderPath,
         title: 'Untitled Note',
         content: ''
       });
-      if (selectedFolder === '__TRASH__') {
+      if (selectedFolder === TRASH_FOLDER) {
         setSelectedFolder('');
       }
       await loadTree(newNote.filePath);
@@ -716,7 +722,7 @@ export const App: React.FC = () => {
   // Delete / Trash Note
   const handleDeleteNote = useCallback(async (note: NoteMeta, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (selectedFolder === '__TRASH__') {
+    if (selectedFolder === TRASH_FOLDER) {
       const what = note.isFolder ? `folder "${note.title}" and everything in it` : `"${note.title}"`;
       const confirmDelete = await confirmDestructive(
         `Permanently delete ${what}?`,
@@ -741,7 +747,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const trash = () => {
-      if (documentMode || isQuickSwitcherOpen || isAppearanceOpen || document.querySelector('[aria-modal="true"]') || selectedFolder === '__TRASH__') return;
+      if (documentMode || isQuickSwitcherOpen || isAppearanceOpen || document.querySelector('[aria-modal="true"]') || selectedFolder === TRASH_FOLDER) return;
       const note = selectedNoteRef.current;
       if (note && !note.isFolder) void handleDeleteNote(note).then(() => {
         requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-list-row[aria-current="true"]')?.focus());
@@ -838,12 +844,11 @@ export const App: React.FC = () => {
     setSelectedFolder(folderRelativePath);
     setSearchQuery('');
     setSearchScope('all');
-    const notes = folderRelativePath === '__TRASH__' ? (tree?.trashNotes || []) : (tree?.allNotes || []).filter(note => {
-      const folder = note.folder.replace(/^\//, '');
-      return !folderRelativePath || folder === folderRelativePath || folder.startsWith(`${folderRelativePath}/`);
-    });
+    const notes = folderRelativePath === TRASH_FOLDER
+      ? (tree?.trashNotes || [])
+      : (tree?.allNotes || []).filter(note => noteMatchesFolder(note, folderRelativePath));
     if (!notes.some(note => note.filePath === selectedNote?.filePath)) {
-      const pinned = folderRelativePath === '__TRASH__' ? undefined : notes.find(note => pinnedIds.has(note.filePath) || note.frontmatter?.pinned);
+      const pinned = folderRelativePath === TRASH_FOLDER ? undefined : notes.find(note => pinnedIds.has(note.filePath) || note.frontmatter?.pinned);
       selectNoteWithHistory(pinned || notes[0] || null);
     }
   };
@@ -882,7 +887,7 @@ export const App: React.FC = () => {
   }, [searchQuery, tree]);
 
   // Filter notes based on selected folder / trash and search query
-  const isTrashView = selectedFolder === '__TRASH__';
+  const isTrashView = selectedFolder === TRASH_FOLDER;
 
   const filteredNotes = useMemo(() => {
     if (!tree) return [];
@@ -894,11 +899,7 @@ export const App: React.FC = () => {
     } else if (selectedFolder === '' || (searchQuery.trim() && searchScope === 'all')) {
       list = [...tree.allNotes];
     } else {
-      list = tree.allNotes.filter(n => {
-        const folder = n.folder.replace(/^\//, '');
-        const target = selectedFolder.replace(/^\//, '');
-        return folder === target || folder.startsWith(`${target}/`);
-      });
+      list = tree.allNotes.filter(n => noteMatchesFolder(n, selectedFolder));
     }
 
     if (searchQuery && typeof searchQuery === 'string' && searchQuery.trim()) {
@@ -952,7 +953,7 @@ export const App: React.FC = () => {
         onDocumentHistory={documentMode && selectedNote ? () => window.dispatchEvent(new Event('scribe:open-history')) : undefined}
         onRevealDocument={documentMode && selectedNote ? () => handleRevealInFinder() : undefined}
         onOpenLibrary={documentMode ? () => { void window.scribeAPI.openLibraryWindow(); } : undefined}
-        currentFolder={isTrashView ? 'Recently Deleted' : (selectedFolder || 'All Notes')}
+        currentFolder={folderDisplayName(selectedFolder, true)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onSearchSubmit={() => {
@@ -1033,7 +1034,7 @@ export const App: React.FC = () => {
           className={`notelist-pane ${sidebarVisible ? 'has-sidebar' : ''} h-full shrink-0 overflow-hidden no-print`}
         >
           <NoteList
-            currentFolder={isTrashView ? 'Recently Deleted' : (selectedFolder.split('/').filter(Boolean).pop() || 'All Notes')}
+            currentFolder={folderDisplayName(selectedFolder, false)}
             showFolderLabels={!selectedFolder || (!!searchQuery.trim() && searchScope === 'all')}
             onNewNote={handleNewNote}
             isSearching={isSearching}

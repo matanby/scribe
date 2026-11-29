@@ -3,6 +3,7 @@ import { Folder, FolderSearch } from 'lucide-react';
 import { NoteMeta } from '../types';
 import { Popover } from './Popover';
 import { formatNoteHeaderDate, useSystemDateTimePreferences } from '../utils/dateTime';
+import { ROOT_NOTES_FOLDER, isRootNote } from '../utils/folders';
 
 interface NoteInfoProps {
   note: NoteMeta;
@@ -13,7 +14,8 @@ interface NoteInfoProps {
 
 export const NoteInfo: React.FC<NoteInfoProps> = ({ note, wordCount, onSelectFolder, onHistory }) => {
   const dateTimePrefs = useSystemDateTimePreferences();
-  const folder = note.folder && note.folder !== '/' ? note.folder : 'All Notes';
+  const rootNote = isRootNote(note);
+  const folder = rootNote ? 'Uncategorized' : note.folder;
   return (
     <div className="no-print flex justify-center mb-5 text-[11.5px] font-bold text-[var(--text-secondary)] select-none">
       <Popover label="Note information" align="center"
@@ -32,7 +34,7 @@ export const NoteInfo: React.FC<NoteInfoProps> = ({ note, wordCount, onSelectFol
             <div className="h-px bg-[var(--border-subtle)] my-1" />
             {onHistory && <button type="button" onClick={() => { close(); onHistory(); }} className="w-full px-2.5 py-2 rounded-md text-left text-xs text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10">View Version History…</button>}
             {onSelectFolder && (
-              <button type="button" title={`Go to ${folder}`} onClick={() => { close(); onSelectFolder(note.folder === '/' ? '' : note.folder); }}
+              <button type="button" title={`Go to ${folder}`} onClick={() => { close(); onSelectFolder(rootNote ? ROOT_NOTES_FOLDER : note.folder); }}
                 className="w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-left text-xs text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10">
                 <Folder size={14} className="shrink-0" /><span className="truncate" dir="auto">{folder}</span>
               </button>
