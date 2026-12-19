@@ -50,7 +50,7 @@ export const QuickCapture: React.FC = () => {
       if (event.key === 'Escape' && !saving) { event.preventDefault(); window.scribeAPI.closeCapture(); }
       if (!event.nativeEvent.isComposing && (event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); void save(); }
     }}>
-    <header style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} className="h-12 shrink-0 flex items-center justify-center text-xs font-semibold text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">Quick Capture</header>
+    <header style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} className="titlebar-drag-region h-12 shrink-0 flex items-center justify-center text-xs font-semibold text-[var(--text-secondary)] border-b border-[var(--border-subtle)]">Quick Capture</header>
     <div className="flex flex-col flex-1 min-h-0 px-6 pt-4 pb-4 gap-2.5">
       <input autoFocus aria-label="Note title" dir="auto" placeholder="Title (optional)" value={title} disabled={saving}
         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && !event.metaKey && !event.ctrlKey) { event.preventDefault(); contentRef.current?.focus(); } }}

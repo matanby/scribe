@@ -1,6 +1,6 @@
 {
   "name": "scribe",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "Apple Notes style WYSIWYG Markdown Editor with Native Hebrew/English RTL",
   "author": "Matan Ben-Yosef",
   "homepage": "https://github.com/matanby/scribe",
@@ -8,36 +8,33 @@
     "type": "git",
     "url": "https://github.com/matanby/scribe.git"
   },
-  "main": "dist-electron/main.js",
   "scripts": {
-    "start": "electron .",
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "dist": "tsc && vite build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never",
-    "preview": "vite preview",
-    "test": "npm run test:fs && npm run test:protocol && npm run test:bidi && npm run test:direction && npm run test:links && npm run test:ui && npm run test:editing",
-    "test:fs": "esbuild electron/fileSystem.test.ts --bundle --platform=node --format=cjs --external:electron --external:chokidar --external:gray-matter --outfile=dist-electron/fileSystem.test.cjs && electron dist-electron/fileSystem.test.cjs",
-    "test:protocol": "esbuild electron/assetProtocol.test.ts --bundle --platform=node --format=cjs --external:electron --external:chokidar --external:gray-matter --outfile=dist-electron/assetProtocol.test.cjs && electron dist-electron/assetProtocol.test.cjs",
-    "test:bidi": "tsx electron/bidi.test.ts",
-    "test:direction": "esbuild electron/direction.renderer.test.ts --bundle --platform=browser --format=iife --outfile=dist-electron/direction.renderer.test.js && esbuild electron/direction.test.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/direction.test.cjs && electron dist-electron/direction.test.cjs",
+    "dev": "tauri dev",
+    "dev:web": "vite",
+    "build": "tauri build --bundles app",
+    "build:web": "tsc && vite build",
+    "dist": "tauri build --target universal-apple-darwin --bundles dmg",
+    "tauri": "tauri",
+    "test": "npm run test:native && npm run test:bidi && npm run test:links && npm run build:web && npm run test:direction && npm run test:ui && npm run test:editing",
+    "test:native": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:bidi": "tsx tests/bidi.test.ts",
     "test:links": "tsx src/utils/links.test.ts",
-    "test:quicklook": "node electron/quickLook.test.cjs",
-    "test:editing": "npm run build && esbuild electron/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=dist-electron/editing.harness.js && esbuild electron/editing.test.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/editing.test.cjs && electron dist-electron/editing.test.cjs",
-    "test:ui": "tailwindcss -i src/styles/index.css -o dist-electron/ui-test.css && esbuild electron/ui.renderer.test.tsx --bundle --platform=browser --format=iife --outfile=dist-electron/ui.renderer.test.js && esbuild electron/ui.test.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/ui.test.cjs && electron dist-electron/ui.test.cjs"
+    "test:direction": "esbuild tests/direction.renderer.test.ts --bundle --platform=browser --format=iife --outfile=build/tests/direction.renderer.test.js && tsx tests/direction.test.ts",
+    "test:ui": "tailwindcss -i src/styles/index.css -o build/tests/ui-test.css && esbuild tests/ui.renderer.test.tsx --bundle --platform=browser --format=iife --outfile=build/tests/ui.renderer.test.js && tsx tests/ui.test.ts",
+    "test:editing": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/editing.test.ts",
+    "test:quicklook": "node tests/quickLook.test.cjs"
   },
   "dependencies": {
-    "chokidar": "^4.0.3",
-    "emoji-picker-react": "^5.1.0",
-    "gray-matter": "^4.0.3"
+    "@tauri-apps/api": "^2.13.0",
+    "emoji-picker-react": "^5.1.0"
   },
   "devDependencies": {
-    "@tiptap/extension-bubble-menu": "^2.11.5",
+    "@tauri-apps/cli": "^2.13.1",
     "@tiptap/extension-code": "^2.27.2",
     "@tiptap/extension-code-block-lowlight": "^2.27.2",
     "@tiptap/extension-highlight": "^2.27.2",
     "@tiptap/extension-image": "^2.27.2",
     "@tiptap/extension-link": "^2.11.5",
-    "@tiptap/extension-placeholder": "^2.11.5",
     "@tiptap/extension-table": "^2.11.5",
     "@tiptap/extension-table-cell": "^2.11.5",
     "@tiptap/extension-table-header": "^2.11.5",
@@ -57,12 +54,9 @@
     "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
-    "clsx": "^2.1.1",
     "dom-serializer": "^3.1.1",
     "domhandler": "^6.0.1",
     "domutils": "^4.0.2",
-    "electron": "^34.3.0",
-    "electron-builder": "^25.1.8",
     "esbuild": "^0.25.0",
     "fuse.js": "^7.5.0",
     "htmlparser2": "^12.0.0",
@@ -72,97 +66,16 @@
     "markdown-it": "^14.3.3",
     "markdown-it-mark": "^4.0.0",
     "markdown-it-task-lists": "^2.1.1",
+    "playwright": "^1.63.0",
     "postcss": "^8.5.3",
     "prosemirror-markdown": "^1.13.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "sanitize-html": "^2.18.1",
-    "tailwind-merge": "^3.0.2",
     "tailwindcss": "^3.4.17",
     "tiptap-markdown": "^0.8.10",
     "tsx": "^4.23.12",
     "typescript": "^5.8.2",
-    "vite": "^6.2.0",
-    "vite-plugin-electron": "^0.29.0",
-    "vite-plugin-electron-renderer": "^0.14.6"
-  },
-  "build": {
-    "appId": "com.scribe.notes",
-    "productName": "Scribe",
-    "afterPack": "./electron/afterPack.cjs",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "dist-electron/main.js",
-      "dist-electron/preload.js",
-      "public/icon.png"
-    ],
-    "asarUnpack": [
-      "**/node_modules/chokidar/**"
-    ],
-    "artifactName": "${productName}-${version}-${arch}.${ext}",
-    "mac": {
-      "extendInfo": {
-        "CFBundleDocumentTypes": [
-          {
-            "CFBundleTypeName": "Markdown Document",
-            "CFBundleTypeRole": "Editor",
-            "CFBundleTypeIconFile": "icon.icns",
-            "LSHandlerRank": "Alternate",
-            "LSItemContentTypes": [
-              "net.daringfireball.markdown"
-            ],
-            "CFBundleTypeExtensions": [
-              "md",
-              "markdown"
-            ]
-          }
-        ],
-        "UTImportedTypeDeclarations": [
-          {
-            "UTTypeIdentifier": "net.daringfireball.markdown",
-            "UTTypeDescription": "Markdown Document",
-            "UTTypeConformsTo": [
-              "public.plain-text"
-            ],
-            "UTTypeTagSpecification": {
-              "public.filename-extension": [
-                "md",
-                "markdown"
-              ],
-              "public.mime-type": [
-                "text/markdown"
-              ]
-            }
-          }
-        ]
-      },
-      "category": "public.app-category.productivity",
-      "icon": "public/icon.icns",
-      "identity": null,
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false,
-      "entitlements": "electron/entitlements.mac.plist",
-      "entitlementsInherit": "electron/entitlements.mac.plist",
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
-      ]
-    },
-    "dmg": {
-      "sign": false
-    },
-    "electronLanguages": [
-      "en",
-      "en_GB",
-      "he"
-    ]
+    "vite": "^6.2.0"
   }
 }

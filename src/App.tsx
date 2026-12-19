@@ -531,7 +531,7 @@ export const App: React.FC = () => {
   }, [selectedNote]);
 
   const handlePrint = useCallback(() => {
-    // Goes through the main process so printing uses Electron's native dialog.
+    // Goes through the native side so printing uses the system print dialog.
     void window.scribeAPI.printNote?.().catch((err: any) => {
       console.error('Failed to print note:', err);
     });
@@ -602,7 +602,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     loadTree();
 
-    // The main process already filtered out echoes of our own writes, so anything that
+    // The native side already filtered out echoes of our own writes, so anything that
     // arrives here is a genuine change made by another application.
     const unsubscribe = window.scribeAPI.onNotesChanged(async (data) => {
       const activePath = selectedNoteRef.current?.filePath;
@@ -860,7 +860,7 @@ export const App: React.FC = () => {
     }
   };
 
-  // Full-text matches come from the main process, which can read note bodies. The list
+  // Full-text matches come from the native side, which can read note bodies. The list
   // still filters on title/snippet immediately so typing stays responsive; body matches
   // fold in when the search returns.
   const [bodyMatches, setBodyMatches] = useState<Map<string, string> | null>(null);

@@ -1,7 +1,7 @@
 /**
  * Behavioural tests for bidirectional (BiDi) RTL and list direction detection.
  *
- * Run with:  npx tsx electron/bidi.test.ts
+ * Run with:  npm run test:bidi
  */
 import {
   getDirection,

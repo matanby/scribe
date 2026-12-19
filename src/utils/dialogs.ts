@@ -1,5 +1,5 @@
 /**
- * Thin wrappers over the native Electron dialogs.
+ * Thin wrappers over the native system dialogs.
  *
  * `window.confirm` / `window.alert` block the renderer's event loop and render as a
  * generic browser chrome sheet, which looks out of place in a native app.
@@ -13,7 +13,7 @@ export async function confirmDestructive(
     try {
       return await window.scribeAPI.confirmDestructive({ message, detail, confirmLabel });
     } catch {
-      // Fall through to the browser dialog if IPC is unavailable.
+      // Fall through to the browser dialog if the native side is unavailable.
     }
   }
   return window.confirm(detail ? `${message}\n\n${detail}` : message);

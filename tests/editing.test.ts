@@ -1,110 +1,85 @@
 /**
- * Editing behaviour tests against the real, built Scribe app.
+ * Editing behaviour tests against the built Scribe page.
  *
- * Opens a scratch note in the built app (run `npm run build` first), and for each case
- * loads Markdown into the live editor, sends real keyboard events through Electron,
- * and checks the caret, the saved Markdown, the structure, that the DOM matches the
- * document, that nothing logged an error, and that saving and reopening the note
- * changes nothing.
+ * Opens a scratch note in the built page (run `npm run build:web` first) and, for each
+ * case, loads Markdown into the live editor, sends real keyboard events through the
+ * browser engine, and checks the caret, the saved Markdown, the structure, that the DOM
+ * matches the document, that nothing logged an error, and that saving and reopening the
+ * note changes nothing.
  *
  * Cases flagged with a known bug must fail; one that passes is reported so the flag
  * gets removed. Run a subset with EDITING_ONLY=<substring of the case name>.
  */
-import { app, clipboard, BrowserWindow, Menu, MenuItem } from 'electron';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import type { Page } from 'playwright';
 import type { EditCase, Key, Snapshot } from './editing/types';
 import { KNOWN_BUGS } from './editing/bugs';
 import { editingCases } from './editing/cases.editing';
 import { markdownCases } from './editing/cases.markdown';
 import { matrixCases } from './editing/cases.matrix';
-
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scribe-editing-tests-'));
-const note = path.join(root, 'note.md');
-fs.writeFileSync(note, 'x\n');
-process.env.SCRIBE_PREVIEW_DATA = path.join(root, 'data');
-process.argv.push(note);
+import { newPage, openBrowser, serve } from './browser';
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const MODIFIERS: Record<string, 'meta' | 'alt' | 'shift' | 'control'> = { M: 'meta', A: 'alt', S: 'shift', C: 'control' };
-const finish = (code: number) => { fs.rmSync(root, { recursive: true, force: true }); app.exit(code); };
+const isMac = process.platform === 'darwin';
+// Command is the primary modifier on macOS; elsewhere the same shortcuts use Control.
+const MODIFIERS: Record<string, string> = { M: isMac ? 'Meta' : 'Control', A: 'Alt', S: 'Shift', C: 'Control' };
 
 /** Shortcuts macOS text fields own. A menu accelerator on one of these steals it from the editor. */
 const TEXT_EDITING_SHORTCUTS = ['Cmd+Backspace', 'Cmd+Delete', 'Alt+Backspace', 'Alt+Delete', 'Cmd+Left', 'Cmd+Right', 'Cmd+Up', 'Cmd+Down', 'Alt+Left', 'Alt+Right', 'Ctrl+A', 'Ctrl+E', 'Ctrl+K', 'Ctrl+H', 'Ctrl+D'];
 const MENU_BUGS: Record<string, string> = {};
 
-function canonical(accelerator: string) {
-  return accelerator.split('+').map(part => ({ CmdOrCtrl: 'Cmd', CommandOrControl: 'Cmd', Command: 'Cmd', Control: 'Ctrl', Option: 'Alt' } as Record<string, string>)[part] || part).join('+');
-}
-
-/** An Edit menu item by its role or id. */
-function findMenuItem(name: string): MenuItem | undefined {
-  let found: MenuItem | undefined;
-  const visit = (items: MenuItem[]) => items.forEach(item => {
-    if (!found && (String(item.role || '').toLowerCase() === name || item.id === name)) found = item;
-    if (item.submenu) visit(item.submenu.items);
-  });
-  visit(Menu.getApplicationMenu()?.items || []);
-  return found;
-}
-
+/** Accelerators the app menu registers, read from its definition. */
 function menuAccelerators() {
-  const found: { label: string; accelerator: string }[] = [];
-  const visit = (items: MenuItem[]) => items.forEach(item => {
-    // An accelerator that is only displayed (registerAccelerator: false) leaves the key to the page.
-    if (item.accelerator && (item as any).registerAccelerator !== false) found.push({ label: item.label, accelerator: canonical(String(item.accelerator)) });
-    if (item.submenu) visit(item.submenu.items);
-  });
-  visit(Menu.getApplicationMenu()?.items || []);
-  return found;
+  const source = fs.readFileSync(path.resolve('src-tauri/src/menu.rs'), 'utf8');
+  const names: Record<string, string> = { CmdOrCtrl: 'Cmd', CommandOrControl: 'Cmd', Command: 'Cmd', Control: 'Ctrl', Option: 'Alt' };
+  return [...source.matchAll(/item\(app, "[^"]+", "([^"]+)", Some\("([^"]+)"\)/g)]
+    .map(([, label, accelerator]) => ({ label, accelerator: accelerator.split('+').map(part => names[part] || part).join('+') }));
 }
 
-async function run(window: BrowserWindow) {
-  const js = <T = any>(code: string): Promise<T> => window.webContents.executeJavaScript(code);
-  for (let attempt = 0; attempt < 100 && !(await js('!!document.querySelector(".ProseMirror")?.editor')); attempt++) await wait(100);
-  await js(fs.readFileSync(path.join(__dirname, 'editing.harness.js'), 'utf8') + ';0');
-  window.focus();
-  window.webContents.focus();
+async function run(page: Page) {
+  const js = <T = any>(code: string): Promise<T> => page.evaluate(code);
+  for (let attempt = 0; attempt < 200 && !(await js('!!document.querySelector(".ProseMirror")?.editor')); attempt++) await wait(100);
+  await page.addScriptTag({ content: fs.readFileSync(path.resolve('build/tests/editing.harness.js'), 'utf8') });
+
+  const paste = (data: Record<string, string>) => page.evaluate(entries => {
+    const transfer = new DataTransfer();
+    for (const [type, value] of Object.entries(entries)) transfer.setData(type, value);
+    document.querySelector('.ProseMirror')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+  }, data);
 
   const press = async (key: Key) => {
-    const contents = window.webContents;
     if (typeof key === 'object') {
       if ('type' in key) {
         for (const char of key.type) {
-          if (char === '\n') { await press('Enter'); continue; }
-          contents.sendInputEvent({ type: 'keyDown', keyCode: char });
-          contents.sendInputEvent({ type: 'char', keyCode: char });
-          contents.sendInputEvent({ type: 'keyUp', keyCode: char });
+          if (char === '\n') await page.keyboard.press('Enter');
+          else await page.keyboard.type(char);
           await wait(12);
         }
-      } else if ('paste' in key) { clipboard.writeText(key.paste); contents.paste(); }
-      else if ('html' in key) { clipboard.write({ html: key.html, text: key.text ?? key.html.replace(/<[^>]+>/g, '') }); contents.paste(); }
+      } else if ('paste' in key) await paste({ 'text/plain': key.paste });
+      else if ('html' in key) await paste({ 'text/html': key.html, 'text/plain': key.text ?? key.html.replace(/<[^>]+>/g, '') });
       else if ('wait' in key) await wait(key.wait);
       await wait(60);
       return;
     }
-    const menuCommands: Record<string, string> = { UNDO: 'undo', REDO: 'redo', CUT: 'cut', COPY: 'copy', PASTE: 'paste', SELECT_ALL: 'selectall' };
-    if (menuCommands[key]) {
-      // Go through the Edit menu item, as the keyboard shortcut does.
-      const item = findMenuItem(menuCommands[key]);
-      if (!item) throw new Error(`No Edit menu item for ${key}`);
-      // Built-in roles only act on real menu events, so run them the way the role does.
-      const role = String(item.role || '').toLowerCase();
-      const roles: Record<string, () => void> = { undo: () => contents.undo(), redo: () => contents.redo(), cut: () => contents.cut(), copy: () => contents.copy(), paste: () => contents.paste(), selectall: () => contents.selectAll() };
-      if (roles[role]) roles[role]();
-      else item.click(undefined, window, contents);
+    if (key === 'UNDO' || key === 'REDO') {
+      // What the Edit menu runs.
+      const command = key.toLowerCase();
+      await js(`(typeof window.__scribeEditCommand === 'function' && window.__scribeEditCommand('${command}')) || document.execCommand('${command}')`);
+      await wait(80);
+      return;
+    }
+    const editKeys: Record<string, string> = { CUT: 'x', COPY: 'c', PASTE: 'v', SELECT_ALL: 'a' };
+    if (editKeys[key]) {
+      await page.keyboard.press(`ControlOrMeta+${editKeys[key]}`);
       await wait(80);
       return;
     }
     const parts = key.split('-');
     const code = parts.pop()!;
     const modifiers = parts.map(part => MODIFIERS[part]);
-    contents.sendInputEvent({ type: 'keyDown', keyCode: code, modifiers });
-    const printable = code.length === 1 && !modifiers.includes('meta') && !modifiers.includes('control');
-    if (printable) contents.sendInputEvent({ type: 'char', keyCode: code, modifiers });
-    if (code === 'Enter') contents.sendInputEvent({ type: 'char', keyCode: '\r', modifiers });
-    contents.sendInputEvent({ type: 'keyUp', keyCode: code, modifiers });
+    const name = code === 'Left' || code === 'Right' || code === 'Up' || code === 'Down' ? `Arrow${code}` : code;
+    await page.keyboard.press([...modifiers, name].join('+'));
     await wait(50);
   };
 
@@ -178,13 +153,20 @@ async function run(window: BrowserWindow) {
   return failures.length + fixed.length ? 1 : 0;
 }
 
-app.on('browser-window-created', (_event, window) => {
-  window.webContents.once('did-finish-load', () => {
-    run(window).then(finish, error => { console.error(error); finish(1); });
-  });
-});
+async function main() {
+  const server = await serve('dist');
+  const browser = await openBrowser();
+  try {
+    const page = await newPage(browser, 980, 820);
+    // Plain script text: the test runner's compiler would add helpers the page lacks.
+    await page.addInitScript({ content: fs.readFileSync(path.resolve('tests/editing/native-standin.js'), 'utf8') });
+    await page.goto(`${server.url}/index.html?document=1`);
+    process.exitCode = await run(page);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
 
-setTimeout(() => { console.error('Editing tests timed out'); finish(1); }, 15 * 60 * 1000).unref();
-
-// The built main process opens the scratch note in a document window.
-require(path.join(__dirname, 'main.js'));
+setTimeout(() => { console.error('Editing tests timed out'); process.exit(1); }, 15 * 60 * 1000).unref();
+main().catch(error => { console.error(error); process.exitCode = 1; });

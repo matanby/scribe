@@ -26,7 +26,7 @@ brew tap matanby/scribe https://github.com/matanby/scribe.git
 brew install --cask --no-quarantine matanby/scribe/scribe
 ```
 
-The cask selects the correct download for your Mac. Scribe is not notarized by Apple; `--no-quarantine` avoids Gatekeeper blocking the first launch. Open Scribe from Applications after installation.
+The download runs natively on Apple silicon and Intel Macs. Scribe is not notarized by Apple; `--no-quarantine` avoids Gatekeeper blocking the first launch. Open Scribe from Applications after installation.
 
 To update an existing Homebrew installation:
 
@@ -37,11 +37,7 @@ brew upgrade --cask --no-quarantine matanby/scribe/scribe
 
 ### Manual download
 
-Get the DMG for your Mac from the [latest release](https://github.com/matanby/scribe/releases/latest). The current version is **1.0.1**:
-
-- [Apple silicon (arm64)](https://github.com/matanby/scribe/releases/download/v1.0.1/Scribe-1.0.1-arm64.dmg)
-- [Intel (x64)](https://github.com/matanby/scribe/releases/download/v1.0.1/Scribe-1.0.1-x64.dmg)
-- [Browse all releases](https://github.com/matanby/scribe/releases)
+Get `Scribe_<version>_universal.dmg` from the [latest release](https://github.com/matanby/scribe/releases/latest). It runs natively on both Apple silicon and Intel Macs.
 
 Open the DMG, drag Scribe to Applications, then eject the DMG. The current release is not notarized by Apple, so macOS may ask you to confirm the first launch. Control-click Scribe, choose **Open**, then confirm. If needed, use **System Settings → Privacy & Security → Open Anyway**.
 
@@ -68,14 +64,16 @@ See **Help → Keyboard Shortcuts** in the app for the full list. For details on
 
 ## Build from source
 
-On a Mac with Node.js 22 or later and Xcode Command Line Tools (needed to compile the native Quick Look extension):
+Scribe is a [Tauri](https://tauri.app) app: the editor is a React page shown in the system's WebKit view, and a small Rust program handles windows, menus and the notes folder. On a Mac you need Node.js 22 or later, Rust, and Xcode Command Line Tools (for the Quick Look extension):
 
     npm ci
-    npm run dist
+    npm run dev      # run from source, reloading the page on changes
+    npm run build    # Scribe.app for this Mac, in src-tauri/target/release/bundle/macos
+    npm run dist     # the universal DMG, as released
 
-The DMGs are written to release/. GitHub Actions builds Apple silicon and Intel versions when a version tag is pushed.
+`npm run dist` builds for both Apple silicon and Intel, so it needs both Rust targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`). GitHub Actions builds it when a version tag is pushed.
 
-Run `npm test` for the app checks and `npm run test:quicklook` for the native WebKit preview checks. Quick Look is bundled by `npm run dist`; the Electron development server does not install it.
+Run `npm test` for the app checks: the Rust tests for the notes folder, then the page and editing checks in a browser engine through Playwright (set `SCRIBE_TEST_BROWSER=webkit` to use WebKit, as the app does). Run `npm run test:quicklook` for the native preview checks. Quick Look is bundled by `npm run build` and `npm run dist`, not by `npm run dev`.
 
 Use `npm run test:quicklook -- --benchmark` to measure first-request and subsequent Markdown generation times. These timings exclude Finder's extension launch and display time.
 

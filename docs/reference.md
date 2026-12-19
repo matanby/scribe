@@ -10,19 +10,11 @@
 
 ## Startup and packaging
 
-Renderer dependencies live in `devDependencies`: Vite bundles them into `dist`, so shipping their original `node_modules` copies is unnecessary. Only the filesystem watcher and frontmatter parser remain runtime dependencies. The package includes English and Hebrew Chromium localizations and a single native icon source.
+Scribe runs on Tauri: the page is shown in macOS's own WebKit view, and a small Rust program handles windows, menus, dialogs and the notes folder. The app is about 13 MB and starts in under a second; it no longer bundles a browser engine. The page's dependencies are bundled into `dist` by Vite, which the app embeds.
 
-The main shell and Quick Capture load independently from the editor. History, appearance, the quick switcher, and formula rendering load when needed. Note scans use bounded parallel reads and a local, disposable snippet index; each file's modification time and size are checked before cached metadata is reused.
+The main shell and Quick Capture load independently from the editor. History, appearance, the quick switcher, and formula rendering load when needed. Note scans use a local, disposable snippet index; each file's modification time and size are checked before cached metadata is reused.
 
-For repeatable startup measurements with 500 synthetic bilingual notes and an isolated profile (Node 22+):
-
-```sh
-node scripts/measure-startup.cjs /Applications/Scribe.app/Contents/MacOS/Scribe baseline reuse
-```
-
-The script records three fresh-process launches, measuring the shell and the editor with all 500 rows loaded. `reuse` reopens the same profile to include normal session/index reuse. Omit it for a new profile on each run. Results are saved under the system temporary directory in `scribe-startup`. Measurements use an OS file cache that may already be warm; they are not power-on measurements. The first launch of a newly built bundle can take longer than subsequent launches.
-
-On the development Mac, the repeated-profile median editor-ready time improved from 883 ms to 767 ms. The arm64 bundle shrank from about 292 MiB to 199 MiB. Results depend on the note collection, disk, and OS cache.
+Version 1.1 keeps the settings folder of earlier versions, so the notes folder, version history, window placement, shortcuts, pinned notes and appearance carry over on first launch.
 
 
 ## Shortcuts and Undo deletion

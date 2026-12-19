@@ -5,7 +5,7 @@ import { CustomTaskItem } from '../src/extensions/CustomTaskItem';
 import { BiDiExtension } from '../src/extensions/BiDiExtension';
 import { DirectionMarkdown } from '../src/extensions/DirectionMarkdown';
 
-// Runs in Chromium so the actual Markdown parser, DOM, and editor commands are tested.
+// Runs in a real browser engine so the actual Markdown parser, DOM, and editor commands are tested.
 (window as any).runDirectionTests = async () => {
   const results: string[] = [];
   const check = (name: string, condition: unknown) => {

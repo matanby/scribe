@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { CaptureShortcut, CaptureShortcutState } from '../../electron/shortcuts';
+import type { CaptureShortcut, CaptureShortcutState } from '../platform/scribeAPI';
 
 const keys = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 'Space', ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`)];
 export const ShortcutSettings: React.FC = () => {
