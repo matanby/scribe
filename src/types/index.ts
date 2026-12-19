@@ -44,4 +44,4 @@ export type SortMode =
   | 'title-asc'
   | 'title-desc';
 
-export type SaveResult = { conflict: false; markdown: string } | { conflict: true; markdown: string };
+export type SaveResult = { conflict: false; markdown: string; snippet?: string } | { conflict: true; markdown: string };

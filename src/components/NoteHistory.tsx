@@ -63,7 +63,7 @@ export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, o
     title={id === CURRENT ? 'The note as it is now' : formatFullDateTime(versions.find(item => item.id === id)!.savedAt, dateTimePrefs)}
     className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${selected === id ? 'bg-[var(--card-active)]' : 'hover:bg-[var(--card-hover)]'}`}>
     <span className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">{id === CURRENT ? <FileText size={13} /> : <Clock3 size={13} />}<span>{label}</span></span>
-    <span dir="auto" className="block text-left text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-2 mt-1.5">{excerpt || 'Empty note'}</span>
+    <span dir="auto" className="block text-start text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-2 mt-1.5">{excerpt || 'Empty note'}</span>
     {words !== undefined && <span className="block text-[11px] text-[var(--text-tertiary)] mt-1">{words.toLocaleString()} {words === 1 ? 'word' : 'words'}</span>}
   </button>;
 
@@ -73,7 +73,7 @@ export const NoteHistory: React.FC<Props> = ({ note, currentMarkdown, onClose, o
       className="w-full max-w-[1040px] h-[85vh] max-h-[860px] flex flex-col rounded-2xl shadow-2xl border border-[var(--border-color)] bg-[var(--popover-bg)] backdrop-blur-2xl text-[var(--text-primary)] overflow-hidden"
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!busy) onClose(); } }}>
       <header className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[var(--border-color)]">
-        <div className="min-w-0"><h2 id="history-title" className="text-sm font-semibold">Version History</h2><p dir="auto" className="text-left text-xs text-[var(--text-secondary)] truncate mt-1">{note.title}</p></div>
+        <div className="min-w-0"><h2 id="history-title" className="text-sm font-semibold">Version History</h2><p dir="auto" className="text-start text-xs text-[var(--text-secondary)] truncate mt-1">{note.title}</p></div>
         <button type="button" aria-label="Close version history" disabled={busy} onClick={onClose} className="p-1.5 rounded-md text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><X size={17} /></button>
       </header>
       <div className="flex flex-1 min-h-0">

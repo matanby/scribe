@@ -15,19 +15,24 @@ export function getDocDirection(doc: any): 'rtl' | 'ltr' {
 }
 
 export function getListDirection(listNode: any, fallbackDir: 'rtl' | 'ltr'): 'rtl' | 'ltr' {
-  let hasRtl = false;
-  let hasLtr = false;
+  // Most items decide, and a tie goes to the first item, so one Hebrew item no longer
+  // flips a whole English list (nor one English item a Hebrew list).
+  let rtl = 0;
+  let ltr = 0;
+  let first: 'rtl' | 'ltr' | null = null;
 
   listNode.forEach((child: any) => {
     const text = child.textContent;
     if (!text || !text.trim()) return;
     const dir = getDirection(text);
-    if (dir === 'rtl') hasRtl = true;
-    else if (dir === 'ltr') hasLtr = true;
+    if (dir === 'rtl') rtl++;
+    else if (dir === 'ltr') ltr++;
+    else return;
+    first = first || dir;
   });
 
-  if (hasRtl) return 'rtl';
-  if (hasLtr) return 'ltr';
+  if (rtl !== ltr) return rtl > ltr ? 'rtl' : 'ltr';
+  if (first) return first;
 
   const overallText = listNode.textContent;
   if (overallText && overallText.trim()) {
@@ -78,7 +83,9 @@ export function updateDocDirection(state: any, tr: any): boolean {
     }
 
     if (node.type.name === 'listItem') {
-      const $pos = state.doc.resolve(pos);
+      // Read from the transaction: the list's direction may have been set in this pass.
+      // Direction changes only touch attributes, so positions are unchanged.
+      const $pos = tr.doc.resolve(pos);
       const parentList = $pos.parent;
       const parentDir = parentList?.attrs?.dir && parentList.attrs.dir !== 'auto'
         ? parentList.attrs.dir
@@ -95,22 +102,25 @@ export function updateDocDirection(state: any, tr: any): boolean {
     }
 
     if (['paragraph', 'heading', 'blockquote', 'table', 'taskItem'].includes(node.type.name)) {
-      const text = node.textContent;
-      if (!text || !text.trim()) {
-        // If empty paragraph inside a listItem, inherit direction from the listItem
-        const $pos = state.doc.resolve(pos);
-        if ($pos.parent?.type.name === 'listItem') {
-          const parentDir = $pos.parent.attrs?.dir || docDir;
-          if (node.attrs.dir !== parentDir) {
-            tr.setNodeMarkup(pos, undefined, {
-              ...node.attrs,
-              dir: parentDir
-            });
-            modified = true;
-          }
+      // Text in a bulleted or numbered item lines up with the item's marker. Detecting
+      // each paragraph on its own pushed an English item in a Hebrew list to the far
+      // side of the page, away from its number. The paragraph's own bidi ordering still
+      // follows its first letter (unicode-bidi: plaintext).
+      const $parent = tr.doc.resolve(pos).parent;
+      if (node.type.name === 'paragraph' && $parent?.type.name === 'listItem') {
+        const parentDir = $parent.attrs?.dir && $parent.attrs.dir !== 'auto' ? $parent.attrs.dir : docDir;
+        if (node.attrs.dir !== parentDir) {
+          tr.setNodeMarkup(pos, undefined, {
+            ...node.attrs,
+            dir: parentDir
+          });
+          modified = true;
         }
         return;
       }
+
+      const text = node.textContent;
+      if (!text || !text.trim()) return;
 
       const detectedDir = getDirection(text);
       const currentDir = node.attrs.dir || 'auto';

@@ -193,6 +193,12 @@ export const SearchReplaceExtension = Extension.create<void, SearchReplaceStorag
               if (extension.storage) extension.storage.results = [];
               return DecorationSet.empty;
             }
+            // Caret moves and other selection-only transactions leave the matches as they
+            // were. Rescanning the whole note on each of them made typing and arrowing
+            // through a long note lag while a search was active.
+            if (!tr.docChanged && !tr.getMeta(searchPluginKey) && oldDecoSet !== DecorationSet.empty) {
+              return oldDecoSet;
+            }
 
             const results: { from: number; to: number }[] = [];
 
