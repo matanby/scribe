@@ -33,7 +33,7 @@ import { BubbleMenu } from './BubbleMenu';
 import { FormattingBar } from './FormattingBar';
 import { LinkEditor, LinkAnchor } from './LinkEditor';
 import { FLUSH_NOTE_EVENT, FlushNoteRequest } from '../utils/flushNote';
-import { keepCaretComfortable } from '../utils/caretVisibility';
+import { keepCaretComfortable, SteadyCaretScrolling } from '../utils/caretVisibility';
 import { keepOrderedTaskText, restoreEmptyTaskItems } from '../utils/markdownTasks';
 import { readPosition, savePosition } from '../utils/session';
 import { NoteInfo } from './NoteInfo';
@@ -537,7 +537,8 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
       WordDeleteExtension,
       EditingKeys,
       ListKeyboard,
-      SearchReplaceExtension
+      SearchReplaceExtension,
+      SteadyCaretScrolling
     ],
     editorProps: {
       handleScrollToSelection: keepCaretComfortable,

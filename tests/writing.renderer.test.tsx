@@ -12,7 +12,7 @@ import { WordDeleteExtension } from '../src/extensions/WordDeleteExtension';
 import { BiDiExtension } from '../src/extensions/BiDiExtension';
 import { DirectionMarkdown } from '../src/extensions/DirectionMarkdown';
 import { checklistViewKey } from '../src/extensions/checklist';
-import { keepCaretComfortable } from '../src/utils/caretVisibility';
+import { keepCaretComfortable, SteadyCaretScrolling } from '../src/utils/caretVisibility';
 import { FormattingBar } from '../src/components/FormattingBar';
 
 export async function runWritingTests() {
@@ -26,7 +26,7 @@ export async function runWritingTests() {
     scroller.style.cssText = 'height:240px;width:650px;overflow:auto;position:relative;padding:0 40px;';
     const element = document.createElement('div'); scroller.append(element); document.body.append(scroller);
     const editor = new Editor({ element, content, extensions: [StarterKit, TaskList,
-      CustomTaskItem.configure({ nested: true, autoSort }), BiDiExtension, WordDeleteExtension, ListKeyboard, Underline, Highlight, Link.configure({ openOnClick: false }), DirectionMarkdown.configure({ html: true })],
+      CustomTaskItem.configure({ nested: true, autoSort }), BiDiExtension, WordDeleteExtension, ListKeyboard, Underline, Highlight, Link.configure({ openOnClick: false }), DirectionMarkdown.configure({ html: true }), SteadyCaretScrolling],
       editorProps: { attributes: { class: 'tiptap note-content' }, handleScrollToSelection: keepCaretComfortable } });
     instances.push(editor); return editor;
   };
@@ -230,6 +230,32 @@ export async function runWritingTests() {
   long.commands.setTextSelection(blocks(long, 'paragraph')[3].pos + 4); long.commands.scrollIntoView();
   await settle();
   check('moving above the viewport restores a comfortable top margin', long.view.coordsAtPos(long.state.selection.head).top >= paneBounds.top + 59);
+
+  // The arrow keys move the caret natively and macOS's WebKit then centres it in the
+  // pane. Stand in for both and check the note still moves only as far as the caret.
+  const lineHeight = long.view.coordsAtPos(blocks(long, 'paragraph')[5].pos + 1).top - long.view.coordsAtPos(blocks(long, 'paragraph')[4].pos + 1).top;
+  const arrowDown = async (centre: boolean) => {
+    const next = blocks(long, 'paragraph')[long.state.selection.$from.index(0) + 1].pos + 4;
+    const browserMove = () => {
+      const { node, offset } = long.view.domAtPos(next);
+      document.getSelection()!.collapse(node, offset);
+      if (centre) pane.scrollTop += long.view.coordsAtPos(next).top - (pane.getBoundingClientRect().top + pane.clientHeight / 2);
+    };
+    const event = new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true });
+    long.view.dom.dispatchEvent(event);
+    if (!event.defaultPrevented) browserMove();
+    await settle();
+  };
+  pane.scrollTop = 0;
+  long.commands.setTextSelection(blocks(long, 'paragraph')[0].pos + 4);
+  await settle();
+  await arrowDown(true);
+  check('ArrowDown with room below leaves the note where it was', pane.scrollTop === 0 && long.state.selection.$from.parent.textContent.startsWith('Line 2'));
+  let previous = pane.scrollTop, steps: number[] = [];
+  for (let i = 0; i < 12; i++) { await arrowDown(true); steps.push(pane.scrollTop - previous); previous = pane.scrollTop; }
+  const caretNow = long.view.coordsAtPos(long.state.selection.head);
+  check('ArrowDown at the bottom scrolls one line at a time instead of jumping to centre the caret',
+    steps.every(step => step >= 0 && step <= lineHeight + 1) && steps.some(step => step > 0) && caretNow.bottom <= paneBounds.bottom - 59 && caretNow.bottom >= paneBounds.bottom - 59 - lineHeight - 1);
 
   const format = create('<p>Start useful words finish</p>');
   const toolbarHost = document.createElement('div'); document.body.append(toolbarHost);
