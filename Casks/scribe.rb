@@ -1,5 +1,5 @@
 cask "scribe" do
-  version "1.1.0"
+  version "1.1.1"
   sha256 :no_check
 
   url "https://github.com/matanby/scribe/releases/download/v#{version}/Scribe_#{version}_universal.dmg"
