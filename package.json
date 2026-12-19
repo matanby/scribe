@@ -13,6 +13,8 @@
     "start": "electron .",
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:web": "tsc && vite build",
+    "tauri": "tauri",
     "dist": "tsc && vite build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never",
     "preview": "vite preview",
     "test": "npm run test:fs && npm run test:protocol && npm run test:bidi && npm run test:direction && npm run test:links && npm run test:ui && npm run test:editing",
@@ -26,11 +28,13 @@
     "test:ui": "tailwindcss -i src/styles/index.css -o dist-electron/ui-test.css && esbuild electron/ui.renderer.test.tsx --bundle --platform=browser --format=iife --outfile=dist-electron/ui.renderer.test.js && esbuild electron/ui.test.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/ui.test.cjs && electron dist-electron/ui.test.cjs"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "chokidar": "^4.0.3",
     "emoji-picker-react": "^5.1.0",
     "gray-matter": "^4.0.3"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@tiptap/extension-bubble-menu": "^2.11.5",
     "@tiptap/extension-code": "^2.27.2",
     "@tiptap/extension-code-block-lowlight": "^2.27.2",
