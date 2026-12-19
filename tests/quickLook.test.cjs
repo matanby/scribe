@@ -1,15 +1,15 @@
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const buildQuickLook = require('./buildQuickLook.cjs');
+const buildQuickLook = require('../scripts/build-quicklook.cjs');
 
 async function main() {
   const projectDir = path.resolve(__dirname, '..');
   const appPath = path.join(projectDir, 'build/QuickLook-Tests.app');
   // Keep the compiled test extension outside an .app so Launch Services does
   // not register the test harness as the user's Markdown preview provider.
-  const extension = await buildQuickLook({ appPath: path.join(projectDir, 'build/quicklook-extension-test'), projectDir, arch: process.arch,
-    version: require('../package.json').version });
+  const extension = await buildQuickLook({ output: path.join(projectDir, 'build/quicklook-extension-test/ScribeQuickLook.appex'),
+    archs: [process.arch === 'x64' ? 'x86_64' : 'arm64'] });
   const contents = path.join(appPath, 'Contents');
   await fs.cp(path.join(extension, 'Contents/Resources'), path.join(contents, 'Resources'), { recursive: true });
   await fs.mkdir(path.join(contents, 'MacOS'), { recursive: true });

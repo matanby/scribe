@@ -611,7 +611,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
     const subscriptions = Object.entries(actions).map(([name, run]) => window.scribeAPI.onMenuEvent(name, () => {
       if (!document.querySelector('[aria-modal="true"]') && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') run();
     }));
-    // Edit ▸ Undo / Redo (see runEditCommand in the main process) use the editor's history.
+    // Edit ▸ Undo / Redo (see run_edit_command in src-tauri) use the editor's history.
     const editCommand = (command: 'undo' | 'redo') => {
       if (editor.isDestroyed || !editor.view.hasFocus()) return false;
       if (command === 'undo') editor.commands.undo();
@@ -1056,7 +1056,7 @@ export const Editor: React.FC<EditorProps> = ({
     const targetPath = note.filePath;
 
     // The outgoing editor flushes any pending save during unmount. Reads and writes for
-    // a given file are serialized in the main process, so this read observes that flush.
+    // a given file are serialized on the native side, so this read observes that flush.
     window.scribeAPI.readNote(targetPath).then(data => {
       if (isMounted) {
         setLoadedData({ filePath: targetPath, markdown: data.markdown, variant });

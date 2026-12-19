@@ -1,9 +1,11 @@
-// The page's bridge to the native side when Scribe runs in Tauri. It gives the page the
-// same `window.scribeAPI` it had under Electron, so the rest of the page is unchanged.
+// The page's only way to the native side (src-tauri): notes on disk, windows, menus and
+// dialogs. Every call is checked there against the window's notes folder.
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import type { CaptureShortcut, CaptureShortcutState } from '../../electron/shortcuts';
 import type { SaveResult } from '../types';
+
+export interface CaptureShortcut { command: boolean; control: boolean; alt: boolean; shift: boolean; key: string }
+export interface CaptureShortcutState { config: CaptureShortcut; defaultConfig: CaptureShortcut; available: boolean; label: string; isMac: boolean }
 
 type Appearances = Record<string, { icon?: string; color?: string; emoji?: string }>;
 
@@ -35,7 +37,7 @@ function validLocale(tag: string | null | undefined): string | undefined {
   }
 }
 
-export const tauriScribeAPI = {
+export const scribeAPI = {
   getDateTimePreferences: async () => {
     const raw = await invoke<{ locale: string | null; force24: boolean; force12: boolean }>('date_time_preferences');
     const locale = validLocale(raw.locale) || validLocale(navigator.language) || 'en-US';
@@ -127,12 +129,12 @@ function installWindowDragging() {
 
 declare global {
   interface Window {
-    __TAURI_INTERNALS__?: unknown;
+    scribeAPI: typeof scribeAPI;
   }
 }
 
-if (window.__TAURI_INTERNALS__ && !window.scribeAPI) {
-  (window as any).scribeAPI = tauriScribeAPI;
-  document.documentElement.classList.add('platform-tauri');
+// Tests run the page in a plain browser and provide their own stand-in first.
+if (!window.scribeAPI) {
+  window.scribeAPI = scribeAPI;
   installWindowDragging();
 }

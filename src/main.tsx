@@ -1,4 +1,4 @@
-import './platform/tauriApi';
+import './platform/scribeAPI';
 import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import { ErrorBoundary } from './components/ErrorBoundary';

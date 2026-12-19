@@ -1,5 +1,5 @@
 /**
- * Injected into the real Scribe window by electron/editing.test.ts. It loads a case's
+ * Injected into the built Scribe page by tests/editing.test.ts. It loads a case's
  * Markdown into the live editor, places the caret, and reports what the editor holds
  * after the runner has sent real keyboard events.
  *

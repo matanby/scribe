@@ -590,12 +590,12 @@ fn on_menu_event(app: &AppHandle, id: &str) {
 // ---------------------------------------------------------------------------
 // Attachments: scribe-asset://asset/<encoded absolute path>, only inside open notes folders.
 
-fn serve_asset(app: &AppHandle, request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
+fn asset_response(roots: &[PathBuf], uri: &str) -> tauri::http::Response<Vec<u8>> {
     use tauri::http::Response;
     let not_found = || Response::builder().status(404).body(b"Not found".to_vec()).unwrap();
-    let Some(path) = notes::from_asset_url(&request.uri().to_string()) else { return not_found() };
+    let Some(path) = notes::from_asset_url(uri) else { return not_found() };
     let path = notes::normalize(&path);
-    if !known_roots(app).iter().any(|root| path.starts_with(notes::normalize(root))) {
+    if !roots.iter().any(|root| path.starts_with(notes::normalize(root))) {
         return not_found();
     }
     match std::fs::read(&path) {
@@ -659,7 +659,7 @@ pub fn run() {
         })
         .register_asynchronous_uri_scheme_protocol(notes::ASSET_SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
-            std::thread::spawn(move || responder.respond(serve_asset(&app, &request)));
+            std::thread::spawn(move || responder.respond(asset_response(&known_roots(&app), &request.uri().to_string())));
         })
         .on_menu_event(|app, event| on_menu_event(app, event.id().as_ref()))
         .invoke_handler(commands::handler())
@@ -718,4 +718,39 @@ pub fn run() {
         }
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attachments_are_served_only_from_open_notes_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("notes");
+        std::fs::create_dir_all(root.join("assets")).unwrap();
+        let image = root.join("assets/תמונה 1.png");
+        std::fs::write(&image, [0x89, 0x50, 0x4e, 0x47]).unwrap();
+        std::fs::write(dir.path().join("secret.txt"), "no").unwrap();
+        let roots = vec![root.clone()];
+
+        let served = asset_response(&roots, &notes::to_asset_url(&image));
+        assert_eq!(served.status(), 200);
+        assert_eq!(served.body()[1], 0x50);
+        assert_eq!(served.headers()["Content-Type"], "image/png");
+        assert_eq!(asset_response(&roots, &notes::to_asset_url(&dir.path().join("secret.txt"))).status(), 404);
+        let traversal = format!("{}/..%2Fsecret.txt", notes::to_asset_url(&root));
+        assert_eq!(asset_response(&roots, &traversal).status(), 404);
+        assert_eq!(asset_response(&roots, "https://example.com/x.png").status(), 404);
+    }
+
+    #[test]
+    fn zoom_steps_like_the_view_menu() {
+        assert_eq!(step_zoom(1.0, true), 1.1);
+        assert_eq!(step_zoom(1.05, false), 1.0);
+        assert_eq!(step_zoom(1.5, true), MAX_ZOOM);
+        assert_eq!(step_zoom(0.7, false), MIN_ZOOM);
+        assert_eq!(normalize_zoom(9.0), 1.5);
+        assert_eq!(normalize_zoom(f64::NAN), 1.0);
+    }
 }

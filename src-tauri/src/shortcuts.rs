@@ -177,7 +177,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn validates_like_the_electron_app() {
+    fn accepts_only_shortcuts_the_system_can_register() {
         let ok = CaptureShortcut { command: true, control: false, alt: false, shift: false, key: "F12".into() };
         assert!(validate(&ok).is_ok());
         assert!(validate(&CaptureShortcut { key: "F13".into(), ..ok.clone() }).is_err());

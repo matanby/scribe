@@ -1,10 +1,8 @@
 cask "scribe" do
-  arch arm: "arm64", intel: "x64"
-
-  version "1.0.9"
+  version "1.1.0"
   sha256 :no_check
 
-  url "https://github.com/matanby/scribe/releases/download/v#{version}/Scribe-#{version}-#{arch}.dmg"
+  url "https://github.com/matanby/scribe/releases/download/v#{version}/Scribe_#{version}_universal.dmg"
   name "Scribe"
   desc "WYSIWYG Markdown notes app with Hebrew and English RTL"
   homepage "https://github.com/matanby/scribe"
@@ -14,9 +12,10 @@ cask "scribe" do
   app "Scribe.app"
 
   zap trash: [
-    "~/Library/Application Support/scribe",
+    "~/Library/Application Support/Scribe",
+    "~/Library/Caches/com.scribe.notes",
     "~/Library/Preferences/com.scribe.notes.plist",
-    "~/Library/Logs/scribe",
+    "~/Library/WebKit/com.scribe.notes",
   ]
 
   caveats <<~EOS

@@ -1,10 +1,10 @@
 /**
- * A key the runner sends to the real editor window.
+ * A key the runner sends to the editor in the built page.
  *
  * - A string is one key press, with modifiers as prefixes: `M-` Command, `A-` Option,
  *   `S-` Shift, `C-` Control (for example `A-Backspace`, `S-Tab`, `Enter`).
- * - `UNDO`, `REDO`, `CUT`, `COPY`, `PASTE` and `SELECT_ALL` go through the same
- *   Electron editing commands as the Edit menu.
+ * - `UNDO` and `REDO` run what the Edit menu runs; `CUT`, `COPY`, `PASTE` and
+ *   `SELECT_ALL` press their standard shortcuts.
  * - `{ type }` types text one character at a time (a newline presses Enter).
  * - `{ paste }` / `{ html }` put text or HTML on the clipboard and paste it.
  * - `{ wait }` pauses, for example to end an undo group.

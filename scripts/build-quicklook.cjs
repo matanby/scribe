@@ -6,7 +6,7 @@ const path = require('node:path');
 const { build } = require('esbuild');
 
 const projectDir = path.resolve(__dirname, '..');
-const output = path.join(projectDir, 'src-tauri/target/quicklook/ScribeQuickLook.appex');
+const defaultOutput = path.join(projectDir, 'src-tauri/target/quicklook/ScribeQuickLook.appex');
 
 function architectures() {
   const triple = process.env.TAURI_ENV_TARGET_TRIPLE || '';
@@ -16,11 +16,7 @@ function architectures() {
   return [process.arch === 'x64' ? 'x86_64' : 'arm64'];
 }
 
-async function main() {
-  if (process.platform !== 'darwin') {
-    console.log('Quick Look extension is built on macOS only; skipping.');
-    return;
-  }
+async function buildQuickLook({ output = defaultOutput, archs = architectures() } = {}) {
   const { version } = JSON.parse(await fs.readFile(path.join(projectDir, 'package.json'), 'utf8'));
   const source = path.join(projectDir, 'native/QuickLook');
   const contents = path.join(output, 'Contents');
@@ -29,7 +25,7 @@ async function main() {
   await fs.mkdir(path.join(contents, 'Resources'), { recursive: true });
   const sdk = execFileSync('xcrun', ['--sdk', 'macosx', '--show-sdk-path'], { encoding: 'utf8' }).trim();
   const slices = [];
-  for (const arch of architectures()) {
+  for (const arch of archs) {
     const slice = path.join(output, '..', `ScribeQuickLook-${arch}`);
     execFileSync('xcrun', ['swiftc', path.join(source, 'PreviewProvider.swift'),
       '-sdk', sdk, '-target', `${arch}-apple-macos12.0`, '-O',
@@ -50,6 +46,12 @@ async function main() {
   // Signed on its own so it keeps its sandbox entitlements inside the app.
   execFileSync('codesign', ['--force', '--sign', '-', '--timestamp=none',
     '--entitlements', path.join(source, 'entitlements.plist'), output], { stdio: 'inherit' });
+  return output;
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+module.exports = buildQuickLook;
+
+if (require.main === module) {
+  if (process.platform !== 'darwin') console.log('The Quick Look extension is built on macOS only; skipping.');
+  else buildQuickLook().catch(error => { console.error(error); process.exit(1); });
+}

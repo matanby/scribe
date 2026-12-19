@@ -1046,6 +1046,10 @@ pub fn restore_version(path: &Path, id: &str, origin: &str) -> Result<()> {
 }
 
 #[cfg(test)]
+#[path = "notes_tests.rs"]
+mod scenarios;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

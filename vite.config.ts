@@ -1,43 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import electron from 'vite-plugin-electron'
-import renderer from 'vite-plugin-electron-renderer'
 
 export default defineConfig({
-  // The native packager includes the icon; the web UI has no public assets.
+  // Built pages load from the app bundle, so asset links stay relative.
+  base: './',
+  // The app bundle includes the icon; the page has no public assets.
   publicDir: false,
-  plugins: [
-    react(),
-    electron([
-      {
-        entry: 'electron/main.ts',
-        vite: {
-          build: {
-            outDir: 'dist-electron',
-            rollupOptions: {
-              external: ['electron', 'chokidar', 'gray-matter', 'fs', 'path', 'os']
-            }
-          }
-        }
-      },
-      {
-        entry: 'electron/preload.ts',
-        onstart(options) {
-          options.reload()
-        },
-        vite: {
-          build: {
-            outDir: 'dist-electron',
-            rollupOptions: {
-              external: ['electron', 'fs', 'path', 'os']
-            }
-          }
-        }
-      }
-    ]),
-    renderer()
-  ],
+  plugins: [react()],
+  // `tauri dev` loads the page from this port.
+  server: { port: 5173, strictPort: true },
+  clearScreen: false,
   build: {
+    // The app's web view is the system WebKit; Big Sur gets Safari 16 updates.
+    target: 'safari16',
     rollupOptions: {
       output: {
         // Split the heavy, rarely-changing libraries out of the app chunk so a code
