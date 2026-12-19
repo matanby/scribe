@@ -44,11 +44,24 @@ export function useSystemDateTimePreferences(): DateTimePreferences {
   return prefs;
 }
 
+// Building a formatter is far slower than using one, and the note list formats a date
+// for every note on each render, so reuse them.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatter(locale: string | undefined, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale ?? ''}|${JSON.stringify(options)}`;
+  let found = formatters.get(key);
+  if (!found) {
+    found = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, found);
+  }
+  return found;
+}
+
 export function is24HourClock(prefs: DateTimePreferences = currentPrefs): boolean {
   if (prefs.hour12 === false) return true;
   if (prefs.hour12 === true) return false;
   try {
-    const resolved = new Intl.DateTimeFormat(prefs.locale, { hour: 'numeric' }).resolvedOptions();
+    const resolved = formatter(prefs.locale, { hour: 'numeric' }).resolvedOptions();
     return resolved.hour12 === false;
   } catch {
     return false;
@@ -58,11 +71,11 @@ export function is24HourClock(prefs: DateTimePreferences = currentPrefs): boolea
 export function formatTime(timestamp: number, prefs: DateTimePreferences = currentPrefs): string {
   const date = new Date(timestamp);
   const use24 = is24HourClock(prefs);
-  return date.toLocaleTimeString(prefs.locale, {
+  return formatter(prefs.locale, {
     hour: use24 ? '2-digit' : 'numeric',
     minute: '2-digit',
     ...(prefs.hour12 !== undefined ? { hour12: prefs.hour12 } : {})
-  });
+  }).format(date);
 }
 
 export function formatNoteHeaderDate(timestamp: number, prefs: DateTimePreferences = currentPrefs): string {
@@ -86,10 +99,10 @@ export function formatListDate(timestamp: number, prefs: DateTimePreferences = c
   }
 
   if (date.getFullYear() === now.getFullYear()) {
-    return date.toLocaleDateString(prefs.locale, { month: 'short', day: 'numeric' });
+    return formatter(prefs.locale, { month: 'short', day: 'numeric' }).format(date);
   }
 
-  return date.toLocaleDateString(prefs.locale, { year: '2-digit', month: 'short', day: 'numeric' });
+  return formatter(prefs.locale, { year: '2-digit', month: 'short', day: 'numeric' }).format(date);
 }
 
 export function formatHistoryDate(timestamp: number, prefs: DateTimePreferences = currentPrefs): string {

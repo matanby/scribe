@@ -7,7 +7,8 @@ import { ROOT_NOTES_FOLDER, isRootNote } from '../utils/folders';
 
 interface NoteInfoProps {
   note: NoteMeta;
-  wordCount: number;
+  /** A count, or a way to count when the panel opens, so typing never has to. */
+  wordCount: number | (() => number);
   onHistory?: () => void;
   onSelectFolder?: (path: string) => void;
 }
@@ -28,7 +29,7 @@ export const NoteInfo: React.FC<NoteInfoProps> = ({ note, wordCount, onSelectFol
               <dl className="space-y-3 text-xs font-normal">
                 <div><dt className="mb-0.5">Created</dt><dd className="text-[var(--text-primary)]">{formatNoteHeaderDate(note.createdAt, dateTimePrefs)}</dd></div>
                 <div><dt className="mb-0.5">Edited</dt><dd className="text-[var(--text-primary)]">{formatNoteHeaderDate(note.modifiedAt, dateTimePrefs)}</dd></div>
-                <div className="flex justify-between gap-3"><dt>Words</dt><dd className="text-[var(--text-primary)] tabular-nums">{wordCount}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Words</dt><dd className="text-[var(--text-primary)] tabular-nums">{typeof wordCount === 'function' ? wordCount() : wordCount}</dd></div>
               </dl>
             </div>
             <div className="h-px bg-[var(--border-subtle)] my-1" />

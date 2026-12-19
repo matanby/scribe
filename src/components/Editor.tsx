@@ -45,6 +45,7 @@ import { NoteFocusRequest, NoteMeta, SaveResult } from '../types';
 import { FileText, AlertTriangle } from 'lucide-react';
 import { showMessage } from '../utils/dialogs';
 import { formatTime } from '../utils/dateTime';
+import '../utils/markdownSerializerSpeed';
 
 const NoteHistory = lazy(() => import('./NoteHistory').then(module => ({ default: module.NoteHistory })));
 
@@ -368,6 +369,9 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
 
   // Initialize TipTap with initialMarkdown as the root document (history depth = 0)
   const editor = useEditor({
+    // The toolbars, menus and find bar follow the editor themselves. Rendering this whole
+    // component again on every keystroke cost a long note several milliseconds a key.
+    shouldRerenderOnTransaction: false,
     content: initialMarkdown,
     extensions: [
       StarterKit.configure({
@@ -887,8 +891,10 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
     }
   }, [editor, autoSortTasks]);
 
-  const text = editor ? editor.getText() : '';
-  const wordCount = (text || '').trim() ? (text || '').trim().split(/\s+/).length : 0;
+  const wordCount = useCallback(() => {
+    const text = editor && !editor.isDestroyed ? editor.getText() : '';
+    return text.trim() ? text.trim().split(/\s+/).length : 0;
+  }, [editor]);
 
 
   return (

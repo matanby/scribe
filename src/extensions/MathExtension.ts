@@ -11,10 +11,10 @@ export const mathPluginKey = new PluginKey('liveMathPlugin');
 
 function createMathWidget(
   latex: string, 
-  isBlock: boolean, 
-  from: number, 
-  to: number, 
-  view: any
+  isBlock: boolean,
+  length: number,
+  view: any,
+  getPos: () => number | undefined
 ): HTMLElement {
   const dom = document.createElement(isBlock ? 'div' : 'span');
   dom.className = isBlock
@@ -44,7 +44,11 @@ function createMathWidget(
     e.preventDefault();
     e.stopPropagation();
     
-    // Position cursor inside the formula (just after opening $ or $$)
+    // Position cursor inside the formula (just after opening $ or $$). The widget sits
+    // at the formula's start; ask for it now, as edits above may have moved it.
+    const from = getPos();
+    if (from === undefined) return;
+    const to = from + length;
     const targetPos = isBlock ? Math.min(from + 2, to) : Math.min(from + 1, to);
     const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, targetPos));
     view.dispatch(tr);
@@ -112,7 +116,8 @@ function buildMathDecorations(state: any): DecorationSet {
         blockRanges.push([match.index, match.index + match[0].length]);
         const formula = (match[1] || '').trim();
         const matchFrom = pos + match.index;
-        const matchTo = matchFrom + match[0].length;
+        const length = match[0].length;
+        const matchTo = matchFrom + length;
 
         const isCursorInside = selTo >= matchFrom && selFrom <= matchTo;
 
@@ -125,8 +130,11 @@ function buildMathDecorations(state: any): DecorationSet {
           );
           // Render widget
           decorations.push(
-            Decoration.widget(matchFrom, (view: any) => createMathWidget(formula, true, matchFrom, matchTo, view), {
+            Decoration.widget(matchFrom, (view: any, getPos: () => number | undefined) => createMathWidget(formula, true, length, view, getPos), {
               side: 0,
+              // Same formula, same widget: the view keeps the rendered one instead of
+              // drawing every formula in the note again on each keystroke.
+              key: `math-block:${length}:${formula}`,
               stopEvent: () => false
             })
           );
@@ -151,7 +159,8 @@ function buildMathDecorations(state: any): DecorationSet {
 
         const formula = (match[1] || '').trim();
         const matchFrom = pos + localFrom;
-        const matchTo = matchFrom + match[0].length;
+        const length = match[0].length;
+        const matchTo = matchFrom + length;
 
         // Check if cursor/selection intersects or touches the math expression
         // When cursor is inside [matchFrom, matchTo], do not decorate -> exposes raw $formula$ text!
@@ -166,8 +175,9 @@ function buildMathDecorations(state: any): DecorationSet {
           );
           // Render widget
           decorations.push(
-            Decoration.widget(matchFrom, (view: any) => createMathWidget(formula, false, matchFrom, matchTo, view), {
+            Decoration.widget(matchFrom, (view: any, getPos: () => number | undefined) => createMathWidget(formula, false, length, view, getPos), {
               side: 0,
+              key: `math-inline:${length}:${formula}`,
               stopEvent: () => false
             })
           );
