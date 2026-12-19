@@ -72,6 +72,12 @@ function testListDirectionDetection() {
   const mixedList = mockList(['קניות בסופר', 'iPhone 16 cable', 'לחם וגבינה']);
   eq('hebrew list containing english item is rtl', getListDirection(mixedList, 'ltr'), 'rtl');
 
+  // One Hebrew item does not flip an English list
+  const englishWithHebrew = mockList(['buy milk', 'call mom', 'לחם']);
+  eq('english list containing one hebrew item stays ltr', getListDirection(englishWithHebrew, 'rtl'), 'ltr');
+  eq('tie goes to the first item', getListDirection(mockList(['first', 'שני']), 'rtl'), 'ltr');
+  eq('tie goes to the first hebrew item', getListDirection(mockList(['ראשון', 'second']), 'ltr'), 'rtl');
+
   // Empty list inherits fallback direction
   const emptyList = mockList(['', ''], '');
   eq('empty list in hebrew context inherits rtl', getListDirection(emptyList, 'rtl'), 'rtl');

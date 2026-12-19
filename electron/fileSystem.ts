@@ -800,7 +800,7 @@ export async function readNoteContent(filePath: string): Promise<{ markdown: str
   };
 }
 
-export async function saveNoteContent(filePath: string, markdown: string, originId?: number, expectedMarkdown?: string): Promise<{ conflict: boolean; markdown: string }> {
+export async function saveNoteContent(filePath: string, markdown: string, originId?: number, expectedMarkdown?: string): Promise<{ conflict: boolean; markdown: string; snippet?: string }> {
   // A save aimed at a path that no longer exists means the note was renamed, moved or
   // deleted while the write was queued. Writing would resurrect it as a duplicate.
   if (!fsSync.existsSync(filePath)) {
@@ -817,7 +817,7 @@ export async function saveNoteContent(filePath: string, markdown: string, origin
   const block = splitFrontmatter(existing).block;
   const body = toDiskMarkdown(markdown, filePath);
   const fileContent = block ? `${block}${body}` : body;
-  if (existing === fileContent) return { conflict: false, markdown: currentMarkdown };
+  if (existing === fileContent) return { conflict: false, markdown: currentMarkdown, snippet: cleanMarkdownSnippet(safeParseFrontmatter(existing).content) };
   await checkpoint(filePath, existing, (await fs.stat(filePath)).mtimeMs);
   // Check again after making the history checkpoint, which can yield to another app.
   const latest = await fs.readFile(filePath, 'utf-8');
@@ -825,7 +825,8 @@ export async function saveNoteContent(filePath: string, markdown: string, origin
   markSelfWrite(filePath, fileContent, originId);
   await fs.writeFile(filePath, fileContent, 'utf-8');
   invalidateDerived(filePath);
-  return { conflict: false, markdown: toDisplayMarkdown(safeParseFrontmatter(fileContent).content, filePath) };
+  const saved = safeParseFrontmatter(fileContent).content;
+  return { conflict: false, markdown: toDisplayMarkdown(saved, filePath), snippet: cleanMarkdownSnippet(saved) };
 }
 
 export async function createNote(

@@ -93,8 +93,14 @@ import { DirectionMarkdown } from '../src/extensions/DirectionMarkdown';
   check('nested lists and overrides survive reopening', blocks(nestedReload, 'listItem').length === 3
     && blocks(nestedReload, 'paragraph')[1].node.attrs.directionOverride === 'rtl');
 
+  const mixedList = create('1. ראשון\n2. second english\n3. שלישי');
+  await wait();
+  check('English item in a Hebrew numbered list lines up with its number', blocks(mixedList, 'paragraph')[1].node.attrs.dir === 'rtl'
+    && blocks(mixedList, 'listItem').every(({ node }) => node.attrs.dir === 'rtl'));
+  check('list item direction stays out of the saved Markdown', !mixedList.storage.markdown.getMarkdown().includes('dir='));
+
   // Keep one example for layout verification, removing the other editor instances.
-  for (const instance of [editor, paragraphs, paragraphReload, nested, nestedReload]) {
+  for (const instance of [editor, paragraphs, paragraphReload, nested, nestedReload, mixedList]) {
     const host = instance.options.element;
     instance.destroy();
     host.remove();

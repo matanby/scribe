@@ -38,6 +38,9 @@ export const App: React.FC = () => {
   const [searchScope, setSearchScope] = useState<'all' | 'folder'>('all');
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
+  // A note opened from the results stays listed while it is edited, even if the edit
+  // removes the searched words, so the row being worked on never vanishes mid-sentence.
+  const [stickySearchResult, setStickySearchResult] = useState<{ query: string; filePath: string } | null>(null);
   const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSavedText, setLastSavedText] = useState('');
@@ -790,7 +793,9 @@ export const App: React.FC = () => {
     const result = await window.scribeAPI.saveNote({ filePath, markdown, expectedMarkdown });
     if (result.conflict) return result;
     const modifiedAt = Date.now();
-    setSelectedNote(prev => prev?.filePath === filePath ? { ...prev, modifiedAt } : prev);
+    // Keep the list preview in step with the text, as the next full refresh would show it.
+    const snippet = typeof result.snippet === 'string' ? result.snippet : undefined;
+    setSelectedNote(prev => prev?.filePath === filePath ? { ...prev, modifiedAt, ...(snippet !== undefined ? { snippet } : {}) } : prev);
     setTree(prev => {
       if (!prev) return prev;
       return {
@@ -799,7 +804,8 @@ export const App: React.FC = () => {
           if (n.filePath === filePath) {
             return {
               ...n,
-              modifiedAt
+              modifiedAt,
+              ...(snippet !== undefined ? { snippet } : {})
             };
           }
           return n;
@@ -813,6 +819,7 @@ export const App: React.FC = () => {
   const handleRenameNote = useCallback(async (filePath: string, newTitle: string, focusBody = false) => {
     const updated = await window.scribeAPI.renameNote({ filePath, newTitle });
     remapNotePath(filePath, updated.filePath);
+    setStickySearchResult(prev => prev?.filePath === filePath ? { ...prev, filePath: updated.filePath } : prev);
     await loadTree(updated.filePath);
     setSelectedNote(updated);
     if (focusBody) setEditorFocusRequest({ filePath: updated.filePath, requestId: ++editorFocusSequence.current });
@@ -857,34 +864,58 @@ export const App: React.FC = () => {
   // still filters on title/snippet immediately so typing stays responsive; body matches
   // fold in when the search returns.
   const [bodyMatches, setBodyMatches] = useState<Map<string, string> | null>(null);
+  // The query the current body matches belong to. Saving a note refreshes the tree, which
+  // re-runs the search; keeping the previous matches until the new ones arrive stops
+  // body-only results, including the note being edited, from blinking out of the list.
+  const bodyMatchesQuery = useRef('');
 
   useEffect(() => {
     const query = searchQuery.trim();
     if (!query) {
+      bodyMatchesQuery.current = '';
       setBodyMatches(null);
       setIsSearching(false);
       setSearchError(false);
       return;
     }
 
-    setBodyMatches(null);
-    setIsSearching(true);
-    setSearchError(false);
+    const refreshing = bodyMatchesQuery.current === query;
+    if (!refreshing) {
+      // Typing or deleting a letter of the same word only narrows or widens the results,
+      // so the previous matches stay up until the new ones arrive instead of the list
+      // emptying and refilling on every keystroke.
+      const previous = bodyMatchesQuery.current.toLowerCase();
+      const next = query.toLowerCase();
+      if (!previous || !(next.includes(previous) || previous.includes(next))) {
+        setBodyMatches(null);
+        setIsSearching(true);
+      }
+      setSearchError(false);
+    }
     let cancelled = false;
     const timer = setTimeout(() => {
       window.scribeAPI
         .searchExcerpts(query)
         .then(results => {
-          if (!cancelled) { setBodyMatches(new Map(results.map(result => [result.filePath, result.excerpt]))); setIsSearching(false); }
+          if (cancelled) return;
+          bodyMatchesQuery.current = query;
+          setBodyMatches(new Map(results.map(result => [result.filePath, result.excerpt])));
+          setIsSearching(false);
+          setSearchError(false);
         })
-        .catch(err => { console.error('Search failed:', err); if (!cancelled) { setSearchError(true); setIsSearching(false); } });
-    }, 200);
+        .catch(err => { console.error('Search failed:', err); if (!cancelled && !refreshing) { setSearchError(true); setIsSearching(false); } });
+    }, refreshing ? 400 : 200);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
   }, [searchQuery, tree]);
+
+  const keepSearchResult = useCallback((filePath: string) => {
+    const query = searchQuery.trim();
+    setStickySearchResult(query ? { query, filePath } : null);
+  }, [searchQuery]);
 
   // Filter notes based on selected folder / trash and search query
   const isTrashView = selectedFolder === TRASH_FOLDER;
@@ -904,10 +935,12 @@ export const App: React.FC = () => {
 
     if (searchQuery && typeof searchQuery === 'string' && searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
+      const sticky = stickySearchResult?.query === searchQuery.trim() ? stickySearchResult.filePath : null;
       list = list.filter(n =>
         (n.title || '').toLowerCase().includes(q) ||
         (n.snippet || '').toLowerCase().includes(q) ||
-        bodyMatches?.has(n.filePath)
+        bodyMatches?.has(n.filePath) ||
+        n.filePath === sticky
       );
     }
 
@@ -941,7 +974,7 @@ export const App: React.FC = () => {
     });
 
     return list;
-  }, [tree, selectedFolder, isTrashView, searchQuery, searchScope, sortMode, pinnedIds, bodyMatches]);
+  }, [tree, selectedFolder, isTrashView, searchQuery, searchScope, sortMode, pinnedIds, bodyMatches, stickySearchResult]);
 
   return (
     <div className={`scribe-app h-screen w-screen flex flex-col overflow-hidden text-[var(--text-primary)] ${isDark ? 'dark' : ''} ${windowFocused ? '' : 'window-unfocused'} ${isResizing ? 'is-resizing' : ''} font-${appearance.fontFamily}-mode`}>
@@ -960,6 +993,7 @@ export const App: React.FC = () => {
           const note = filteredNotes[0];
           if (note) {
             selectNoteWithHistory(note);
+            keepSearchResult(note.filePath);
             setEditorFocusRequest({ filePath: note.filePath, requestId: ++editorFocusSequence.current, search: searchQuery.trim(), focus: true });
           }
         }}
@@ -1051,10 +1085,12 @@ export const App: React.FC = () => {
             searchExcerpts={bodyMatches}
             onSelectNote={note => {
               selectNoteWithHistory(note);
+              keepSearchResult(note.filePath);
               if (searchQuery.trim()) setEditorFocusRequest({ filePath: note.filePath, requestId: ++editorFocusSequence.current, search: searchQuery.trim() });
             }}
             onEditNote={note => {
               handleEditNote(note);
+              keepSearchResult(note.filePath);
               if (searchQuery.trim()) setEditorFocusRequest({ filePath: note.filePath, requestId: ++editorFocusSequence.current, search: searchQuery.trim(), focus: true });
             }}
             onDeleteNote={handleDeleteNote}

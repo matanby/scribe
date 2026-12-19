@@ -761,15 +761,25 @@ app.on('window-all-closed', () => {
   }
 });
 
+/** A locale tag Intl accepts, or undefined. An invalid tag makes every date format throw. */
+function validLocale(tag: string | undefined): string | undefined {
+  if (!tag) return undefined;
+  try {
+    const canonical = Intl.getCanonicalLocales(tag.split('@')[0].split('.')[0].replace(/_/g, '-'))[0];
+    if (canonical) new Intl.DateTimeFormat(canonical);
+    return canonical;
+  } catch {
+    return undefined;
+  }
+}
+
 function getSystemDateTimePreferences(): { locale: string; hour12?: boolean } {
-  const fallback = app.getSystemLocale() || app.getLocale() || 'en-US';
+  const fallback = validLocale(app.getSystemLocale()) || validLocale(app.getLocale()) || 'en-US';
   if (process.platform !== 'darwin') return { locale: fallback };
 
   let locale = fallback;
   try {
-    const raw = systemPreferences.getUserDefault('AppleLocale', 'string') || fallback;
-    const tag = raw.split('@')[0].replace(/_/g, '-');
-    const canonical = Intl.getCanonicalLocales(tag)[0];
+    const canonical = validLocale(systemPreferences.getUserDefault('AppleLocale', 'string'));
     if (canonical) locale = canonical;
   } catch {}
 
