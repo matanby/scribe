@@ -286,7 +286,7 @@ fn base_builder<'a>(app: &'a AppHandle, label: &'a str, query: &str, effect: Eff
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true)
             .transparent(true)
-            .effects(WindowEffectsConfig { effects: vec![effect], state: Some(EffectState::FollowsWindowActiveState), radius: None, color: None });
+            .effects(WindowEffectsConfig { effects: vec![effect], state: Some(EffectState::FollowsWindowActiveState), radius: None, color: None, interactive: false });
     }
     #[cfg(not(target_os = "macos"))]
     let _ = effect;
