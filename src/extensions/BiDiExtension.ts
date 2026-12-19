@@ -43,11 +43,31 @@ export function getListDirection(listNode: any, fallbackDir: 'rtl' | 'ltr'): 'rt
   return fallbackDir;
 }
 
-export function updateDocDirection(state: any, tr: any): boolean {
-  let modified = false;
-  const docDir = getDocDirection(state.doc);
+/**
+ * The same answer as getDocDirection, reading only as far as the first block with a
+ * strong character instead of joining the text of the whole note.
+ */
+function leadingDocDirection(doc: any): 'rtl' | 'ltr' {
+  let found: 'rtl' | 'ltr' | null = null;
+  doc.forEach((child: any) => {
+    if (found) return;
+    const dir = getDirection(child.textContent);
+    if (dir !== 'auto') found = dir;
+  });
+  return found || 'ltr';
+}
 
-  state.doc.descendants((node: any, pos: number) => {
+/**
+ * Detects the direction of each block. With `ranges` (positions in state.doc), only
+ * the top-level blocks they touch, and the block after each, are checked: a list takes
+ * its fallback from the block before it. A change that flips the note's own direction
+ * still needs every block, so callers pass no ranges then.
+ */
+export function updateDocDirection(state: any, tr: any, ranges?: Array<{ from: number; to: number }>): boolean {
+  let modified = false;
+  const docDir = leadingDocDirection(state.doc);
+
+  const visit = (node: any, pos: number) => {
     if (!node.isBlock) return;
 
     // Explicit choices (including those on an enclosing item) beat detection.
@@ -133,9 +153,47 @@ export function updateDocDirection(state: any, tr: any): boolean {
         modified = true;
       }
     }
-  });
+  };
 
+  if (!ranges) {
+    state.doc.descendants(visit);
+    return modified;
+  }
+
+  const doc = state.doc;
+  const indices = new Set<number>();
+  for (const { from, to } of ranges) {
+    const start = doc.resolve(Math.max(0, Math.min(from, doc.content.size)));
+    const end = doc.resolve(Math.max(0, Math.min(to, doc.content.size)));
+    const last = Math.min(doc.childCount - 1, end.index(0) + 1);
+    for (let index = Math.max(0, start.index(0) - 1); index <= last; index++) indices.add(index);
+  }
+  let offset = 0;
+  for (let index = 0; index < doc.childCount; index++) {
+    const child = doc.child(index);
+    if (indices.has(index)) {
+      visit(child, offset);
+      child.descendants((node: any, pos: number) => { visit(node, offset + 1 + pos); });
+    }
+    offset += child.nodeSize;
+  }
   return modified;
+}
+
+/** Where the transactions changed the document, as ranges in the final document. */
+function changedRanges(transactions: readonly any[]): Array<{ from: number; to: number }> {
+  const ranges: Array<{ from: number; to: number }> = [];
+  transactions.forEach((transaction, t) => {
+    transaction.steps.forEach((step: any, s: number) => {
+      step.getMap().forEach((_oldStart: number, _oldEnd: number, newStart: number, newEnd: number) => {
+        let from = newStart, to = newEnd;
+        const rest = [transaction.mapping.slice(s + 1), ...transactions.slice(t + 1).map(later => later.mapping)];
+        for (const mapping of rest) { from = mapping.map(from, -1); to = mapping.map(to, 1); }
+        ranges.push({ from, to });
+      });
+    });
+  });
+  return ranges;
 }
 
 declare module '@tiptap/core' {
@@ -257,6 +315,9 @@ export const BiDiExtension = Extension.create({
       tr.setMeta('addToHistory', false);
       tr.setMeta('preventUpdate', true);
       tr.setMeta('bidiAutoDetect', true);
+      // Direction changes never make links. Without this, the link plugins compare
+      // every one of these steps with every other: over ten seconds for a long note.
+      tr.setMeta('preventAutolink', true);
       view.dispatch(tr);
     }
   },
@@ -270,9 +331,13 @@ export const BiDiExtension = Extension.create({
           if (!docChanged) return;
 
           const tr = newState.tr;
-          if (updateDocDirection(newState, tr)) {
+          // Most edits leave the note's own direction alone, so only the blocks they
+          // touched need checking; a long note no longer pays for every keystroke.
+          const sameDocDir = leadingDocDirection(oldState.doc) === leadingDocDirection(newState.doc);
+          if (updateDocDirection(newState, tr, sameDocDir ? changedRanges(transactions) : undefined)) {
             tr.setMeta('addToHistory', false);
             tr.setMeta('bidiAutoDetect', true);
+            tr.setMeta('preventAutolink', true);
             return tr;
           }
           return undefined;
