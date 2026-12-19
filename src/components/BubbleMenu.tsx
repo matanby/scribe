@@ -14,6 +14,8 @@ import {
   Code, 
   Link as LinkIcon 
 } from 'lucide-react';
+import { NodeSelection } from '@tiptap/pm/state';
+import { selectionRect } from '../utils/caretCoords';
 
 interface BubbleMenuProps {
   editor: Editor | null;
@@ -37,7 +39,18 @@ export const BubbleMenu: React.FC<BubbleMenuProps> = ({ editor, onEditLink }) =>
         placement: 'top', 
         animation: 'shift-away',
         maxWidth: 'none',
-        offset: [0, 8]
+        offset: [0, 8],
+        // TipTap's own measurement puts the toolbar in the window's corner when a
+        // selection ends in Hebrew text in WebKit; see caretCoords.
+        getReferenceClientRect: () => {
+          const { view, state } = editor;
+          const { selection } = state;
+          if (selection instanceof NodeSelection) {
+            const node = view.nodeDOM(selection.from);
+            if (node instanceof HTMLElement) return node.getBoundingClientRect();
+          }
+          return selectionRect(view, selection.from, selection.to);
+        }
       }}
       className="bubble-formatting-menu flex flex-nowrap whitespace-nowrap items-center gap-0.5 p-1 rounded-xl bg-[var(--popover-bg)] backdrop-blur-2xl border border-[var(--border-color)] shadow-xl z-50 select-none shrink-0"
     >

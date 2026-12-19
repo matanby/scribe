@@ -22,6 +22,7 @@ import {
 import { NotesTree } from '../src/types';
 import { createPortal } from 'react-dom';
 import { runWritingTests } from './writing.renderer.test';
+import { caretCoords, selectionRect } from '../src/utils/caretCoords';
 
 // Isolated component checks; these never open a visible window or touch user notes.
 (window as any).runUIPolishTests = async () => {
@@ -293,6 +294,26 @@ import { runWritingTests } from './writing.renderer.test';
   check('NoteInfo displays Uncategorized for root notes', !!noteInfoBtn && noteInfoBtn.textContent?.includes('Uncategorized'));
   await click(noteInfoBtn!);
   check('NoteInfo navigates root note to ROOT_NOTES_FOLDER', noteInfoFolder === ROOT_NOTES_FOLDER);
+
+  // WebKit reports a zero box at the end of right-to-left text; anything anchored there
+  // (the formatting toolbar, keeping the caret in view) must still land on the text.
+  const rtlHost = document.createElement('div');
+  rtlHost.style.width = '600px';
+  document.body.append(rtlHost);
+  const rtlEditor = new Editor({ element: rtlHost, extensions: [StarterKit], content: '<p dir="rtl">לשלוח להורים פרטי טיסה</p>' });
+  const rtlView = rtlEditor.view;
+  const paragraphBox = rtlView.dom.querySelector('p')!.getBoundingClientRect();
+  const textEnd = rtlEditor.state.doc.firstChild!.nodeSize - 1;
+  const realCoords = rtlView.coordsAtPos.bind(rtlView);
+  (rtlView as any).coordsAtPos = (pos: number, side?: number) => pos === textEnd ? { left: 0, right: 0, top: 0, bottom: 0 } : realCoords(pos, side);
+  const endCaret = caretCoords(rtlView, textEnd, -1);
+  const startCaret = caretCoords(rtlView, 1);
+  check('Caret at the end of Hebrew text is measured on its line, not the window corner',
+    endCaret.top >= paragraphBox.top - 1 && endCaret.bottom <= paragraphBox.bottom + 1 && endCaret.left > paragraphBox.left && endCaret.left < startCaret.left);
+  const box = selectionRect(rtlView, 1, textEnd);
+  check('Toolbar anchor for a Hebrew selection spans the selected words',
+    box.top >= paragraphBox.top - 1 && box.left > paragraphBox.left && box.right <= paragraphBox.right + 1 && box.width > 50);
+  rtlEditor.destroy(); rtlHost.remove();
 
   await act(async () => { root.unmount(); });
   editor.destroy(); host.remove(); outside.remove(); editorHost.remove();
