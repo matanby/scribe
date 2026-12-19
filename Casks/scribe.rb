@@ -1,7 +1,7 @@
 cask "scribe" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.0.8"
+  version "1.0.9"
   sha256 :no_check
 
   url "https://github.com/matanby/scribe/releases/download/v#{version}/Scribe-#{version}-#{arch}.dmg"
