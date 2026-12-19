@@ -1,5 +1,6 @@
 import { TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
+import { caretCoords } from './caretCoords';
 
 /** Only adjust the note pane, and only when an active caret reaches its edges. */
 export function keepCaretComfortable(view: EditorView) {
@@ -7,7 +8,7 @@ export function keepCaretComfortable(view: EditorView) {
   const scroller = view.dom.closest<HTMLElement>('.note-scroller');
   if (!scroller || !scroller.clientHeight) return false;
   const bounds = scroller.getBoundingClientRect();
-  const caret = view.coordsAtPos(view.state.selection.head);
+  const caret = caretCoords(view, view.state.selection.head);
   const margin = Math.min(72, scroller.clientHeight / 4);
   const top = bounds.top + margin, bottom = bounds.bottom - margin;
   if (caret.top < top) scroller.scrollTop += caret.top - top;
