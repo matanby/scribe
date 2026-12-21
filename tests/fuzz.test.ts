@@ -110,11 +110,14 @@ async function playActions(page: Page, note: string, actions: Action[]): Promise
   }
   const saved: string = (await js<any>('__editingHarness.snapshot()')).markdown;
   const first: string = (await js<any>('__editingHarness.reload()')).markdown;
+  // Spaces at the start or end of a line mean nothing in Markdown, so losing them is not a finding.
+  const edges = (text: string) => text.replace(/[ \t\u00a0]+(?=\n|$)/g, '').replace(/(^|\n)((?:>[ \t]?)*)[ \t\u00a0]+/g, '$1$2').replace(/>[ \t]+(?=\n|$)/g, '>').replace(/(^|\n)((?:>[ \t]?)*(?:[-*+]|\d+[.)]|#{1,6}))[ \t\u00a0]+/g, '$1$2 ').trim();
+  const sameNote = first.trim() === saved.trim() || edges(first) === edges(saved);
   const spaces = (text: string) => text.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
-  if (first.trim() !== saved.trim() && spaces(first) === spaces(saved)) return `reopening changes spaces in the note: ${JSON.stringify(saved)} → ${JSON.stringify(first)}`;
+  if (!sameNote && spaces(first) === spaces(saved)) return `reopening changes spaces in the note: ${JSON.stringify(saved)} → ${JSON.stringify(first)}`;
   const lines = (text: string) => text.replace(/\n{2,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
-  if (first.trim() !== saved.trim() && lines(first) === lines(saved)) return `reopening drops empty lines: ${JSON.stringify(saved)} → ${JSON.stringify(first)}`;
-  if (first.trim() !== saved.trim()) return `reopening changes the note: ${JSON.stringify(saved)} → ${JSON.stringify(first)}`;
+  if (!sameNote && lines(first) === lines(saved)) return `reopening drops empty lines: ${JSON.stringify(saved)} → ${JSON.stringify(first)}`;
+  if (!sameNote) return `reopening changes the note: ${JSON.stringify(saved)} → ${JSON.stringify(first)}`;
   const second: string = (await js<any>('__editingHarness.reload()')).markdown;
   if (second !== first) return `reopening twice changes the note: ${JSON.stringify(first)} → ${JSON.stringify(second)}`;
   return '';

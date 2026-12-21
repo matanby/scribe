@@ -23,7 +23,8 @@ export function restoreEmptyTaskItems(root: Element) {
       const text = leadingText(item);
       return !item.classList.contains('task-list-item') && !!text && EMPTY_TASK.test(text.textContent || '') && alone(text);
     });
-    if (!empty.length || empty.length + items.filter(item => item.classList.contains('task-list-item')).length !== items.length) return;
+    // An item that is only a checkbox marker is an empty task, whatever its neighbours are.
+    if (!empty.length) return;
     empty.forEach(item => {
       const text = leadingText(item)!;
       const checked = EMPTY_TASK.exec(text.textContent || '')![1] !== ' ';

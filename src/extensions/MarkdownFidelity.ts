@@ -17,8 +17,10 @@ const WORD = /[\p{L}\p{N}]/u;
 const ENTITY = /^&(#\d+|#x[\da-f]+|[a-z][a-z\d]*);/i;
 
 /** Brackets that would form a link, image or reference definition if left alone. */
-function bracketsToEscape(text: string, startOfLine: boolean) {
+function bracketsToEscape(text: string, startOfLine: boolean, numbered = false) {
   const escape = new Set<number>();
+  // "[ ] " or "[x] " opening a line reads as a checklist box once a list item holds it.
+  if (startOfLine && !numbered && /^\s*\[[ xX]\](?=\s|$)/.test(text)) { const open = text.indexOf('['); escape.add(open); }
   for (let open = text.indexOf('['); open >= 0; open = text.indexOf('[', open + 1)) {
     const close = text.indexOf(']', open + 1);
     if (close < 0) break;
@@ -34,8 +36,8 @@ function bracketsToEscape(text: string, startOfLine: boolean) {
  * `[[Wiki Links]]` and footnotes `[^1]` is saved as written rather than as `5 \* 3`,
  * `a &lt; b` or `\[\[Wiki Links\]\]`.
  */
-export function escapeMarkdownText(text: string, { startOfLine = false, inTable = false } = {}) {
-  const brackets = bracketsToEscape(text, startOfLine);
+export function escapeMarkdownText(text: string, { startOfLine = false, inTable = false, numbered = false } = {}) {
+  const brackets = bracketsToEscape(text, startOfLine, numbered);
   const space = (char: string | undefined) => char !== undefined && /\s/.test(char);
   let out = '';
   for (let index = 0; index < text.length; index++) {
@@ -122,6 +124,23 @@ export const RawHtmlInline = Node.create({
 
 // ---------------------------------------------------------------------------
 // Parsing
+
+/**
+ * The page collapses runs of spaces when it reads HTML, so "a  b" came back as "a b" after
+ * reopening. All but the last space of a run become no-break spaces, which are kept, and
+ * the serializer turns them back into plain spaces.
+ */
+function keepRepeatedSpaces(element: HTMLElement) {
+  const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node as Text);
+  for (const text of texts) {
+    if (text.parentElement?.closest('pre')) continue;
+    const value = text.data;
+    if (!/ {2,}/.test(value)) continue;
+    text.data = value.replace(/ {2,}/g, run => '\u00a0'.repeat(run.length - 1) + ' ');
+  }
+}
 
 function setupMarkdownIt(markdownit: any) {
   const rules = markdownit.renderer.rules;
@@ -220,6 +239,7 @@ function serializeTable(fallback: Serialize): Serialize {
   };
 }
 
+const LIST_NODES = ['bulletList', 'orderedList', 'taskList'];
 const allEmpty = (parent: any, from: number, to: number) => {
   for (let index = from; index < to; index++) if (parent.child(index).type.name !== 'paragraph' || parent.child(index).content.size) return false;
   return true;
@@ -230,12 +250,15 @@ export function patchNodeSerializer(name: string, serialize: Serialize | undefin
   if (!serialize) return serialize;
   if (name === 'text') {
     return (state, node) => {
-      const text = node.text || '';
+      // Repeated spaces are held as no-break spaces in the editor; the file keeps plain ones.
+      const text = (node.text || '').replace(/[ \u00a0]{2,}/g, run => ' '.repeat(run.length));
       if (node.marks.some(mark => mark.type.name === 'code')) {
         state.text(state.inTable ? text.replace(/\|/g, '\\|') : text, false);
         return;
       }
-      state.text(escapeMarkdownText(text, { startOfLine: state.atBlockStart || state.atBlank(), inTable: state.inTable }), false);
+      // "1. [ ] x" stays text in a numbered list, so only bullets need the box escaped.
+      const numbered = /(^|\n)[ \t]*\d+[.)] $/.test(state.out);
+      state.text(escapeMarkdownText(text, { startOfLine: state.atBlockStart || state.atBlank(), inTable: state.inTable, numbered }), false);
     };
   }
   if (name === 'paragraph') {
@@ -245,6 +268,11 @@ export function patchNodeSerializer(name: string, serialize: Serialize | undefin
       // Each empty paragraph between blocks is one extra blank line; leading and
       // trailing ones are dropped, as Markdown would drop them anyway.
       if (allEmpty(parent, 0, index) || allEmpty(parent, index + 1, parent.childCount)) return;
+      // Extra blank lines after a list are not read back (they would belong to the list),
+      // so saving them only made the note change when reopened.
+      let before = index - 1;
+      while (before >= 0 && parent.child(before).type.name === 'paragraph' && !parent.child(before).content.size) before--;
+      if (before >= 0 && LIST_NODES.includes(parent.child(before).type.name)) return;
       if (state.closed) state.flushClose(3);
       else state.out += '\n';
     };
@@ -322,7 +350,7 @@ export const MarkdownFidelity = Extension.create({
   },
 
   addStorage() {
-    return { markdown: { parse: { setup: setupMarkdownIt } } };
+    return { markdown: { parse: { setup: setupMarkdownIt, updateDOM: keepRepeatedSpaces } } };
   },
 
   addProseMirrorPlugins() {
