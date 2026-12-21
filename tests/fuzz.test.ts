@@ -74,6 +74,7 @@ const describe = (action: Action) =>
       : `drag ${action.drag.map(n => n.toFixed(2)).join(',')}`;
 
 async function play(page: Page, note: string, actions: Action[]): Promise<string> {
+  await ready(page);
   const js = <T = any>(code: string): Promise<T> => page.evaluate(code);
   await page.evaluate(md => (window as any).__editingHarness.setup(md), note);
   const box = await js<{ x: number; y: number; w: number; h: number }>(`(() => { const r = document.querySelector('.ProseMirror').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: Math.min(r.height, innerHeight - r.top - 10) }; })()`);
@@ -90,6 +91,7 @@ async function play(page: Page, note: string, actions: Action[]): Promise<string
     else if ('click' in action) { const [x, y] = at(...action.click); await page.mouse.click(x, y, { clickCount: action.count }); }
     else { const [x1, y1] = at(action.drag[0], action.drag[1]); const [x2, y2] = at(action.drag[2], action.drag[3]); await page.mouse.move(x1, y1); await page.mouse.down(); await page.mouse.move(x2, y2, { steps: 4 }); await page.mouse.up(); }
     await wait(10);
+    if (!(await js<boolean>(`typeof __editingHarness === 'object' && location.search.includes('document=1')`))) return `the page left the note (now at ${page.url()})`;
     const snapshot: any = await js('__editingHarness.snapshot()');
     if (snapshot.errors.length) return `throws: ${snapshot.errors[0]}`;
     if (snapshot.dom) return `page differs from the document: ${snapshot.dom}`;
@@ -124,9 +126,18 @@ async function shrink(page: Page, note: string, actions: Action[], problem: stri
   return { actions: current, problem };
 }
 
-async function run(page: Page) {
+let pageUrl = '';
+/** Opens the note page fresh, with the harness, when an action took the page elsewhere. */
+async function ready(page: Page) {
+  if (await page.evaluate(`typeof __editingHarness === 'object' && location.search.includes('document=1')`).catch(() => false)) return;
+  if (page.url() !== pageUrl) await page.goto(pageUrl);
   for (let attempt = 0; attempt < 200 && !(await page.evaluate('!!document.querySelector(".ProseMirror")?.editor')); attempt++) await wait(100);
   await page.addScriptTag({ content: fs.readFileSync(path.resolve('build/tests/editing.harness.js'), 'utf8') });
+}
+
+async function run(page: Page) {
+  pageUrl = page.url();
+  await ready(page);
   const found = new Map<string, { problem: string; note: string; actions: Action[]; seed: number; count: number }>();
   for (let index = 0; index < RUNS; index++) {
     const seed = SEED * 100003 + index;
