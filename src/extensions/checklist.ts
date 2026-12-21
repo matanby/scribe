@@ -2,6 +2,8 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { closeHistory } from '@tiptap/pm/history';
+import { canJoin } from '@tiptap/pm/transform';
+import { combineTransactionSteps, getChangedRanges } from '@tiptap/core';
 
 export const TASK_DRAG_TYPE = 'application/x-scribe-task';
 interface ChecklistView { hideCompleted: boolean; draggedPos: number | null; target: { pos: number; after: boolean } | null; }
@@ -93,6 +95,45 @@ function completedBranch(node: ProseMirrorNode) {
   return allCompleted;
 }
 
+/**
+ * Two checklists with nothing between them read as one, and Markdown saves them as one,
+ * but until the note is reopened a task could not be dragged from one into the other.
+ * Join them as soon as an edit leaves them side by side (for example after deleting
+ * the paragraph that separated them).
+ */
+export function joinAdjacentChecklists() {
+  return new Plugin({
+    key: new PluginKey('joinAdjacentChecklists'),
+    appendTransaction(transactions, oldState, newState) {
+      if (!transactions.some(tr => tr.docChanged)) return null;
+      const doc = newState.doc;
+      const joins = new Set<number>();
+      const changes = getChangedRanges(combineTransactionSteps(oldState.doc, [...transactions]));
+      changes.forEach(({ newRange }) => {
+        // Look at the children of every container around the change, up to the note itself.
+        const check = (parent: ProseMirrorNode, start: number) => {
+          let previous: string | null = null;
+          parent.forEach((child, offset) => {
+            if (previous === 'taskList' && child.type.name === 'taskList') joins.add(start + offset);
+            previous = child.type.name;
+          });
+        };
+        for (const position of [newRange.from, Math.min(doc.content.size, newRange.to)]) {
+          const $pos = doc.resolve(position);
+          for (let depth = $pos.depth; depth >= 0; depth--) {
+            const node = $pos.node(depth);
+            if (!node.isTextblock) check(node, depth === 0 ? 0 : $pos.start(depth));
+          }
+        }
+      });
+      if (!joins.size) return null;
+      const tr = newState.tr;
+      [...joins].sort((a, b) => b - a).forEach(pos => { if (canJoin(tr.doc, pos)) tr.join(pos); });
+      return tr.docChanged ? tr : null;
+    }
+  });
+}
+
 export function checklistPlugin() {
   let lastDrag: DragEvent | null = null;
   // Read only siblings in the source checklist. Hovering over a nested child still
@@ -128,6 +169,16 @@ export function checklistPlugin() {
     // Both gaps adjacent to the source leave it in the same place.
     if (insertionIndex === task.index || insertionIndex === task.index + 1) return null;
     return { pos: row.pos, after };
+  };
+  // WebKit does not scroll the note while a task is dragged near its edge, so a task
+  // could not reach rows outside the visible part of a long checklist.
+  const autoscroll = (view: EditorView, event: DragEvent) => {
+    const scroller = view.dom.closest<HTMLElement>('.note-scroller');
+    if (!scroller) return;
+    const bounds = scroller.getBoundingClientRect();
+    const edge = Math.min(48, bounds.height / 4);
+    const distance = event.clientY < bounds.top + edge ? event.clientY - bounds.top - edge : event.clientY > bounds.bottom - edge ? event.clientY - bounds.bottom + edge : 0;
+    if (distance) scroller.scrollTop += Math.round(Math.max(-24, Math.min(24, distance / 2)));
   };
   return new Plugin<ChecklistView>({
     key: checklistViewKey,
@@ -166,6 +217,7 @@ export function checklistPlugin() {
           if (checklistViewKey.getState(view.state)?.draggedPos == null) return false;
           lastDrag = event;
           event.preventDefault();
+          autoscroll(view, event);
           const target = dropTarget(view, event);
           if (event.dataTransfer) event.dataTransfer.dropEffect = target ? 'move' : 'none';
           const old = checklistViewKey.getState(view.state)?.target;
@@ -194,6 +246,10 @@ export function checklistPlugin() {
         },
         dragleave(view, event) {
           if (event.relatedTarget instanceof Node && view.dom.contains(event.relatedTarget)) return false;
+          // WebKit leaves relatedTarget empty when the pointer moves between elements
+          // inside the note, so judge by where the pointer is.
+          const bounds = view.dom.getBoundingClientRect();
+          if (!event.relatedTarget && event.clientX > bounds.left && event.clientX < bounds.right && event.clientY > bounds.top && event.clientY < bounds.bottom) return false;
           lastDrag = null;
           if (!checklistViewKey.getState(view.state)?.target) return false;
           view.dispatch(view.state.tr.setMeta(checklistViewKey, { target: null }).setMeta('addToHistory', false));

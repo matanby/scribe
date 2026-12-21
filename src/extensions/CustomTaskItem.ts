@@ -1,6 +1,6 @@
 import TaskItem from '@tiptap/extension-task-item';
 import { closeHistory } from '@tiptap/pm/history';
-import { adjacentTask, checklistPlugin, checklistViewKey, sortAllChecklists, sortChecklist, taskAt, reorderTask, TASK_DRAG_TYPE } from './checklist';
+import { adjacentTask, checklistPlugin, joinAdjacentChecklists, checklistViewKey, sortAllChecklists, sortChecklist, taskAt, reorderTask, TASK_DRAG_TYPE } from './checklist';
 import { getDirection } from './BiDiExtension';
 
 declare module '@tiptap/extension-task-item' {
@@ -224,7 +224,7 @@ export const CustomTaskItem = TaskItem.extend({
     };
   },
 
-  addProseMirrorPlugins() { return [...(this.parent?.() || []), checklistPlugin()]; },
+  addProseMirrorPlugins() { return [...(this.parent?.() || []), checklistPlugin(), joinAdjacentChecklists()]; },
 
   addKeyboardShortcuts() {
     return {

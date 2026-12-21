@@ -22,6 +22,7 @@ import { BiDiExtension } from '../extensions/BiDiExtension';
 import { CleanBackspaceExtension } from '../extensions/CleanBackspaceExtension';
 import { WordDeleteExtension } from '../extensions/WordDeleteExtension';
 import { EditingKeys } from '../extensions/EditingKeys';
+import { PointerSelection } from '../extensions/PointerSelection';
 import { InlineCode, NoteLink, SmartTypography } from '../extensions/InlineMarks';
 import { MarkdownFidelity, RawHtmlBlock, RawHtmlInline } from '../extensions/MarkdownFidelity';
 import { ListKeyboard } from '../extensions/ListKeyboard';
@@ -537,6 +538,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
       CleanBackspaceExtension,
       WordDeleteExtension,
       EditingKeys,
+      PointerSelection,
       ListKeyboard,
       SearchReplaceExtension
     ],
