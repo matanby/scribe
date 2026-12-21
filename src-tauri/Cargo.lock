@@ -3166,6 +3166,7 @@ dependencies = [
  "dirs 5.0.1",
  "hex",
  "notify",
+ "objc2",
  "percent-encoding",
  "regex",
  "rusty-leveldb",

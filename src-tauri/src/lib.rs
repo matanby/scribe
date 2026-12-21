@@ -293,6 +293,29 @@ fn base_builder<'a>(app: &'a AppHandle, label: &'a str, query: &str, effect: Eff
     builder
 }
 
+/// WebKit treats a window that other windows fully cover as hidden: it stops painting
+/// the page and, after a while, throws away what it drew. Switching back then shows the
+/// bare (gray, translucent) window until the page paints again. Turning off WebKit's
+/// occlusion detection keeps a covered window's page drawn and ready. Minimized windows
+/// and a hidden app are still treated as hidden, so background work stays throttled there.
+#[cfg(target_os = "macos")]
+fn keep_painted_when_covered(win: &WebviewWindow) {
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2::{msg_send, sel};
+    let _ = win.with_webview(|webview| unsafe {
+        let view = webview.inner() as *mut AnyObject;
+        let Some(view) = view.as_ref() else { return };
+        let setter = sel!(_setWindowOcclusionDetectionEnabled:);
+        let supported: Bool = msg_send![view, respondsToSelector: setter];
+        if supported.as_bool() {
+            let _: () = msg_send![view, _setWindowOcclusionDetectionEnabled: Bool::NO];
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keep_painted_when_covered(_win: &WebviewWindow) {}
+
 fn register_window(app: &AppHandle, win: &WebviewWindow, kind: Kind, root: PathBuf, document: Option<PathBuf>) {
     let label = win.label().to_string();
     state(app).windows.lock().unwrap().insert(label.clone(), WinState { kind, root: root.clone(), document: document.clone(), watcher: None, save_generation: 0 });
@@ -300,6 +323,7 @@ fn register_window(app: &AppHandle, win: &WebviewWindow, kind: Kind, root: PathB
         set_window_root(app, &label, root, document, false);
     }
     let _ = win.set_zoom(current_zoom(app));
+    keep_painted_when_covered(win);
     let handle = app.clone();
     win.on_window_event(move |event| on_window_event(&handle, &label, event));
 }
