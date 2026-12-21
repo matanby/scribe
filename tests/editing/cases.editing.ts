@@ -44,7 +44,7 @@ const checklists: EditCase[] = [
   { name: 'checklist: Shift+Tab outdents an item', md: `${T}first\n  ${T}‸second`, keys: ['S-Tab'], expect: `${T}first\n${T}‸second` },
   { name: 'checklist: Tab on the first item keeps it', md: `${T}‸first`, keys: ['Tab'], expect: `${T}‸first` },
   { name: 'checklist: Enter on an empty nested item outdents it', md: `${T}first\n  ${T}sub\n  ${T}‸`, keys: ['Enter'], expect: `${T}first\n  ${T}sub\n${T}‸` },
-  { name: 'checklist: ArrowUp moves to the item above', md: `${T}first line\n${T}sec‸ond`, keys: ['Up', { type: 'X' }], expect: `${T}firsX‸t line\n${T}second` },
+  { name: 'checklist: ArrowUp moves to the item above', md: `${T}first line\n${T}fir‸st`, keys: ['Up', { type: 'X' }], expect: `${T}firX‸st line\n${T}first` }, // same prefix, so no font can move the column
   { name: 'checklist: Home goes to the start of the item', md: `${T}first line‸`, keys: ['Home', { type: 'X' }], expect: `${T}X‸first line` },
   { name: 'checklist: typing "[ ] " makes a checklist item', md: '‸', keys: [{ type: '[ ] hi' }], expect: `${T}hi‸` },
   { name: 'checklist: typing "- [ ] " makes a checklist item', md: '‸', keys: [{ type: '- [ ] hi' }], expect: `${T}hi‸` },
