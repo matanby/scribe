@@ -1,0 +1,72 @@
+name: Tests
+
+# Every change runs the page checks twice: in Chromium on Linux (quick), and in WebKit
+# on macOS, the engine the app itself runs on. The fuzz run only reports for now; set
+# FUZZ_STRICT to 1 once its known findings are fixed.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Chromium on Linux
+            os: ubuntu-latest
+            browser: chromium
+          - name: WebKit on macOS
+            os: macos-latest
+            browser: webkit
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      SCRIBE_TEST_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:bidi
+      - run: npm run test:links
+      - run: npm run build:web
+      - run: npm run test:direction
+      - run: npm run test:ui
+      - run: npm run test:editing
+      - run: npm run test:pointer
+      - name: Fuzz (report only)
+        run: npm run test:fuzz
+        env:
+          FUZZ_RUNS: "120"
+
+  native:
+    name: Notes folder (Rust)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: cargo-test-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: cargo-test-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run test:native

@@ -113,7 +113,7 @@ const paragraphs: EditCase[] = [
   { name: 'text: Option+Backspace in mixed Hebrew and English', md: 'שלום world‸', keys: ['A-Backspace'], expect: 'שלום ‸' },
   { name: 'text: Option+Backspace deletes punctuation, then the word', md: 'hello, world‸', keys: ['A-Backspace', 'A-Backspace'], expect: 'hello‸' },
   { name: 'text: Option+Backspace mid-word deletes its start', md: 'hello wor‸ld', keys: ['A-Backspace'], expect: 'hello ‸ld' },
-  { name: 'text: Option+Backspace at the start of a paragraph joins it', md: 'first\n\n‸second', keys: ['A-Backspace'], expect: 'first‸second' },
+  { name: 'text: Option+Backspace at the start of a paragraph joins it', md: 'first\n\n‸second', keys: ['A-Backspace'], expect: 'first‸second', macOnly: true },
   { name: 'text: Option+Backspace keeps bold on what remains', md: 'a **bold word**‸', keys: ['A-Backspace'], expect: 'a **bold** ‸' },
   { name: 'text: Option+Delete deletes the next word', md: '‸next para', keys: ['A-Delete'], expect: '‸ para' },
   { name: 'text: Option+Backspace on the only word keeps the paragraph', md: 'a\n\nsdfl‸\n\nb', keys: ['A-Backspace'], tree: 'doc(paragraph("a") paragraph("‸") paragraph("b"))', unstableReload: true },

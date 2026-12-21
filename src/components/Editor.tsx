@@ -36,7 +36,7 @@ import { LinkEditor, LinkAnchor } from './LinkEditor';
 import { FLUSH_NOTE_EVENT, FlushNoteRequest } from '../utils/flushNote';
 import { keepCaretComfortable } from '../utils/caretVisibility';
 import { caretCoords } from '../utils/caretCoords';
-import { keepOrderedTaskText, restoreEmptyTaskItems } from '../utils/markdownTasks';
+import { keepOrderedTaskText, restoreEmptyTaskItems, splitMixedTaskLists } from '../utils/markdownTasks';
 import { readPosition, savePosition } from '../utils/session';
 import { NoteInfo } from './NoteInfo';
 import { TableControls } from './TableControls';
@@ -427,6 +427,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
                 updateDOM(element: HTMLElement) {
                   keepOrderedTaskText(element);
                   restoreEmptyTaskItems(element);
+                  splitMixedTaskLists(element);
                   element.querySelectorAll('.contains-task-list').forEach((list: any) => {
                     list.setAttribute('data-type', 'taskList');
                     list.setAttribute('data-tight', 'true');

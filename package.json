@@ -23,6 +23,7 @@
     "test:ui": "tailwindcss -i src/styles/index.css -o build/tests/ui-test.css && esbuild tests/ui.renderer.test.tsx --bundle --platform=browser --format=iife --outfile=build/tests/ui.renderer.test.js && tsx tests/ui.test.ts",
     "test:editing": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/editing.test.ts",
     "test:pointer": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/pointer.test.ts",
+    "test:fuzz": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/fuzz.test.ts",
     "test:quicklook": "node tests/quickLook.test.cjs"
   },
   "dependencies": {

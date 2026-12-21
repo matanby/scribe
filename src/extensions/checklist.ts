@@ -98,9 +98,15 @@ function completedBranch(node: ProseMirrorNode) {
 /**
  * Two checklists with nothing between them read as one, and Markdown saves them as one,
  * but until the note is reopened a task could not be dragged from one into the other.
+ * Bullet and numbered lists behave the same way.
  * Join them as soon as an edit leaves them side by side (for example after deleting
  * the paragraph that separated them).
  */
+const LISTS = ['taskList', 'bulletList', 'orderedList'];
+/** Markdown reads two lists of the same kind with only blank lines between them as one. */
+const joinable = (first: ProseMirrorNode, second: ProseMirrorNode) =>
+  first.type === second.type && LISTS.includes(first.type.name) && (first.type.name !== 'orderedList' || second.attrs.start === 1 || second.attrs.start == null);
+
 export function joinAdjacentChecklists() {
   return new Plugin({
     key: new PluginKey('joinAdjacentChecklists'),
@@ -112,10 +118,10 @@ export function joinAdjacentChecklists() {
       changes.forEach(({ newRange }) => {
         // Look at the children of every container around the change, up to the note itself.
         const check = (parent: ProseMirrorNode, start: number) => {
-          let previous: string | null = null;
+          let previous: ProseMirrorNode | null = null;
           parent.forEach((child, offset) => {
-            if (previous === 'taskList' && child.type.name === 'taskList') joins.add(start + offset);
-            previous = child.type.name;
+            if (previous && joinable(previous, child)) joins.add(start + offset);
+            previous = child;
           });
         };
         for (const position of [newRange.from, Math.min(doc.content.size, newRange.to)]) {
