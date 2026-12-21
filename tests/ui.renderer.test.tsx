@@ -226,6 +226,11 @@ import { caretCoords, selectionRect } from '../src/utils/caretCoords';
     isValidSelectedFolder('Work', sampleTree.folders) &&
     !isValidSelectedFolder('Missing', sampleTree.folders));
 
+  // TipTap returns focus to the editor on the next animation frame after the link panel
+  // closes. Let that happen now, or it lands in the middle of the focus checks below.
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  editor.commands.blur();
+
   (window as any).scribeAPI = {
     ...(window as any).scribeAPI,
     loadFolderAppearances: async () => ({}),
@@ -262,9 +267,10 @@ import { caretCoords, selectionRect } from '../src/utils/caretCoords';
   check('selected Uncategorized row sets aria-selected', selectedNotesRow.getAttribute('aria-selected') === 'true');
 
   selectedNotesRow.focus();
+  const startFocused = document.activeElement === selectedNotesRow;
   await key(selectedNotesRow, 'ArrowUp');
   const workRow = host.querySelector<HTMLElement>('[data-folder-path="Work"]')!;
-  check('ArrowUp from Uncategorized focuses last subfolder', document.activeElement === workRow);
+  check('ArrowUp from Uncategorized focuses last subfolder' + (document.activeElement === workRow ? '' : ` (focus on ${document.activeElement?.outerHTML.slice(0, 160)}; rows ${Array.from(host.querySelectorAll('[role="treeitem"]')).map(row => (row.getAttribute('data-folder-path') ?? '?') + (row.closest('[aria-hidden="true"]') ? '(hidden)' : '')).join(', ')}; start had focus ${String(startFocused)})`), document.activeElement === workRow);
   await key(workRow, 'ArrowDown');
   check('ArrowDown from last subfolder returns focus to Uncategorized', document.activeElement === selectedNotesRow);
 

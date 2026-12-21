@@ -51,7 +51,8 @@ export const Titlebar: React.FC<TitlebarProps> = (props) => {
   const [showSaving, setShowSaving] = useState(false);
   useEffect(() => {
     if (!props.isSaving) { setShowSaving(false); return; }
-    const timer = setTimeout(() => setShowSaving(true), 800);
+    // Saving is quick; only a write that takes a while (say, a busy synced folder) shows.
+    const timer = setTimeout(() => setShowSaving(true), 1500);
     return () => clearTimeout(timer);
   }, [props.isSaving]);
   const documentMode = !!props.documentTitle;

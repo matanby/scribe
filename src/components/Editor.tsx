@@ -53,7 +53,11 @@ const NoteHistory = lazy(() => import('./NoteHistory').then(module => ({ default
 
 const lowlight = createLowlight(common);
 
-const AUTOSAVE_DEBOUNCE_MS = 400;
+// Save once typing pauses for a second, and at least every five seconds of steady
+// typing, rather than at every short pause: each save rewrites the file, which a synced
+// notes folder (iCloud, Google Drive) then uploads again.
+const AUTOSAVE_DEBOUNCE_MS = 1000;
+const AUTOSAVE_MAX_WAIT_MS = 5000;
 
 interface EditorProps {
   toolbarTarget?: HTMLElement | null;
@@ -217,6 +221,8 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
   const saveInFlightRef = useRef<Promise<void> | null>(null);
   const editRevisionRef = useRef(0);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // When the oldest edit not yet on disk was made; bounds how long steady typing waits.
+  const firstUnsavedEditRef = useRef<number | null>(null);
 
   // Everything the debounced save needs is read through refs. TipTap builds its options
   // object once, so reading props directly inside onUpdate would pin first-render values.
@@ -274,6 +280,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
       return;
     }
     const revision = editRevisionRef.current;
+    firstUnsavedEditRef.current = null;
     setIsSavingRef.current(true);
     const save = (async () => {
       try {
@@ -283,7 +290,7 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
         isDirtyRef.current = revision !== editRevisionRef.current;
         setSaveError(null);
         if (conflictRef.current !== null) return;
-        setIsSavingRef.current(isDirtyRef.current);
+        setIsSavingRef.current(false);
         setLastSavedTextRef.current(`Saved ${formatTime(Date.now())}`);
       } catch (err: any) {
         isDirtyRef.current = true;
@@ -334,9 +341,13 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
   const scheduleSave = useCallback(() => {
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     if (conflictRef.current !== null) return;
+    const now = Date.now();
+    firstUnsavedEditRef.current ??= now;
+    const delay = Math.max(0, Math.min(AUTOSAVE_DEBOUNCE_MS, firstUnsavedEditRef.current + AUTOSAVE_MAX_WAIT_MS - now));
     saveTimeoutRef.current = setTimeout(() => {
+      firstUnsavedEditRef.current = null;
       void performSaveRef.current();
-    }, AUTOSAVE_DEBOUNCE_MS);
+    }, delay);
   }, []);
 
   const scheduleSaveRef = useRef(scheduleSave);
@@ -595,7 +606,8 @@ const TipTapNoteEditor: React.FC<TipTapNoteEditorProps> = ({
 
       isDirtyRef.current = true;
       editRevisionRef.current += 1;
-      if (conflictRef.current === null) setIsSavingRef.current(true);
+      // The title bar shows saving only while a write is under way (and slow), not
+      // for every keystroke.
       scheduleSaveRef.current();
     }
   });
