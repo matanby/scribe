@@ -15,13 +15,15 @@
     "build:web": "tsc && vite build",
     "dist": "tauri build --target universal-apple-darwin --bundles dmg",
     "tauri": "tauri",
-    "test": "npm run test:native && npm run test:bidi && npm run test:links && npm run build:web && npm run test:direction && npm run test:ui && npm run test:editing",
+    "test": "npm run test:native && npm run test:bidi && npm run test:links && npm run build:web && npm run test:direction && npm run test:ui && npm run test:editing && npm run test:pointer",
     "test:native": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:bidi": "tsx tests/bidi.test.ts",
     "test:links": "tsx src/utils/links.test.ts",
     "test:direction": "esbuild tests/direction.renderer.test.ts --bundle --platform=browser --format=iife --outfile=build/tests/direction.renderer.test.js && tsx tests/direction.test.ts",
     "test:ui": "tailwindcss -i src/styles/index.css -o build/tests/ui-test.css && esbuild tests/ui.renderer.test.tsx --bundle --platform=browser --format=iife --outfile=build/tests/ui.renderer.test.js && tsx tests/ui.test.ts",
     "test:editing": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/editing.test.ts",
+    "test:pointer": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/pointer.test.ts",
+    "test:fuzz": "esbuild tests/editing/harness.renderer.ts --bundle --platform=browser --format=iife --outfile=build/tests/editing.harness.js && tsx tests/fuzz.test.ts",
     "test:quicklook": "node tests/quickLook.test.cjs"
   },
   "dependencies": {

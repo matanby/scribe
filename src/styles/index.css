@@ -1281,6 +1281,12 @@ li.task-item:hover > .task-drag-handle, .task-drag-handle:focus-visible { opacit
 
 /* Task moves use a single guide at a whole-item boundary. Text drops retain the native cursor. */
 .task-reordering .prosemirror-dropcursor-block, .task-reordering .prosemirror-dropcursor-inline { display: none !important; }
+/* While the mouse drags out a selection, checklist controls take part in it so the
+   selection keeps following the pointer over them (WebKit stops at unselectable nodes). */
+.pointer-selecting .ProseMirror li[data-type="taskItem"] > label,
+.pointer-selecting .ProseMirror li[data-type="taskItem"] > label *,
+.pointer-selecting .ProseMirror .task-drag-handle,
+.pointer-selecting .ProseMirror .task-drag-handle * { -webkit-user-select: text !important; user-select: text !important; }
 .task-drop-indicator { position: fixed; z-index: 90; height: 2px; border-radius: 2px; background: var(--accent-ink, var(--accent-color)); pointer-events: none; }
 @media print { .task-drop-indicator { display: none !important; } }
 

@@ -40,6 +40,7 @@ function selectsEverything(state: EditorState) {
  *   merging the code into the paragraph above; Tab and Shift+Tab indent code lines; and
  *   ArrowUp from a code block at the top of the note makes room above it.
  * - Backspace or Delete over Select All empties the note, even when it starts with a table.
+ * - Enter over a selection that spans lines deletes it before starting the new line.
  * - Home and End move to the start or end of the line (Shift selects), as in Chrome;
  *   macOS's WebKit would scroll the note instead.
  */
@@ -197,7 +198,17 @@ export const EditingKeys = Extension.create({
       'Shift-End': lineBoundary(true, true),
       // A Markdown table cell holds one line; Enter adds a line break (saved as <br>)
       // rather than a second paragraph, which forced the whole table into HTML.
-      Enter: tableLineBreak,
+      Enter: () => {
+        // With a selection across lines (say, from an empty line into the next one),
+        // splitting threw and Enter did nothing. Delete the selection first; the usual
+        // Enter handling then runs on what is left.
+        const { state, view } = this.editor;
+        if (!state.selection.empty && !state.selection.$from.sameParent(state.selection.$to)) {
+          view.dispatch(state.tr.deleteSelection().scrollIntoView());
+          return false;
+        }
+        return tableLineBreak();
+      },
       Backspace: backspace,
       Delete: forwardDelete,
       Tab: () => indentCode(false),

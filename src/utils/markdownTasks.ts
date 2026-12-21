@@ -23,7 +23,8 @@ export function restoreEmptyTaskItems(root: Element) {
       const text = leadingText(item);
       return !item.classList.contains('task-list-item') && !!text && EMPTY_TASK.test(text.textContent || '') && alone(text);
     });
-    if (!empty.length || empty.length + items.filter(item => item.classList.contains('task-list-item')).length !== items.length) return;
+    // An item that is only a checkbox marker is an empty task, whatever its neighbours are.
+    if (!empty.length) return;
     empty.forEach(item => {
       const text = leadingText(item)!;
       const checked = EMPTY_TASK.exec(text.textContent || '')![1] !== ' ';
@@ -49,4 +50,34 @@ export function keepOrderedTaskText(root: Element) {
     item.classList.remove('task-list-item');
   });
   root.querySelectorAll('ol.contains-task-list').forEach(list => list.classList.remove('contains-task-list'));
+}
+
+/**
+ * Markdown makes one list of `- item` and `- [ ] task` lines with nothing but blank
+ * lines between them, but the editor can't hold plain items in a checklist. The plain
+ * items came out as a separate list after an extra empty checklist item, and every
+ * save and reopen added another. Split such a list into runs of plain items and runs
+ * of tasks, in order.
+ */
+export function splitMixedTaskLists(root: Element) {
+  root.querySelectorAll('ul.contains-task-list').forEach(list => {
+    const items = Array.from(list.children).filter(child => child.tagName === 'LI');
+    const isTask = (item: Element) => item.classList.contains('task-list-item');
+    if (items.every(isTask)) return;
+    if (!items.some(isTask)) { list.classList.remove('contains-task-list'); return; }
+    const runs: Element[][] = [];
+    items.forEach(item => {
+      const last = runs[runs.length - 1];
+      if (last && isTask(last[0]) === isTask(item)) last.push(item);
+      else runs.push([item]);
+    });
+    const parent = list.parentNode!;
+    runs.forEach(run => {
+      const part = list.cloneNode(false) as Element;
+      if (!isTask(run[0])) part.classList.remove('contains-task-list');
+      run.forEach(item => part.appendChild(item));
+      parent.insertBefore(part, list);
+    });
+    list.remove();
+  });
 }

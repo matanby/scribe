@@ -23,6 +23,8 @@ export interface Snapshot {
 
 export interface EditCase {
   name: string;
+  /** Relies on macOS text-editing keys; skipped on other systems. */
+  macOnly?: boolean;
   /** Starting Markdown, with ‸ for the caret or «…» for a selection. */
   md: string;
   keys?: Key[];

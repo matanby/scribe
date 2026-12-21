@@ -112,7 +112,7 @@ async function run(page: Page) {
   };
 
   const only = process.env.EDITING_ONLY;
-  const all = [...editingCases, ...markdownCases, ...matrixCases].filter(test => !only || test.name.includes(only));
+  const all = [...editingCases, ...markdownCases, ...matrixCases].filter(test => (!only || test.name.includes(only)) && (isMac || !test.macOnly));
   const names = new Set<string>();
   for (const test of all) { if (names.has(test.name)) throw new Error(`Duplicate case name: ${test.name}`); names.add(test.name); }
 
