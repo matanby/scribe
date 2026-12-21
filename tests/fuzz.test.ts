@@ -74,6 +74,17 @@ const describe = (action: Action) =>
       : `drag ${action.drag.map(n => n.toFixed(2)).join(',')}`;
 
 async function play(page: Page, note: string, actions: Action[]): Promise<string> {
+  try {
+    return await playActions(page, note, actions);
+  } catch (error: any) {
+    // The page navigated in the middle of an action.
+    if (!/context was destroyed|navigat|Target closed|detached/i.test(String(error?.message))) throw error;
+    await page.waitForLoadState().catch(() => {});
+    return `the page left the note (now at ${page.url()})`;
+  }
+}
+
+async function playActions(page: Page, note: string, actions: Action[]): Promise<string> {
   await ready(page);
   const js = <T = any>(code: string): Promise<T> => page.evaluate(code);
   await page.evaluate(md => (window as any).__editingHarness.setup(md), note);
@@ -130,7 +141,7 @@ let pageUrl = '';
 /** Opens the note page fresh, with the harness, when an action took the page elsewhere. */
 async function ready(page: Page) {
   if (await page.evaluate(`typeof __editingHarness === 'object' && location.search.includes('document=1')`).catch(() => false)) return;
-  if (page.url() !== pageUrl) await page.goto(pageUrl);
+  await page.goto(pageUrl);
   for (let attempt = 0; attempt < 200 && !(await page.evaluate('!!document.querySelector(".ProseMirror")?.editor')); attempt++) await wait(100);
   await page.addScriptTag({ content: fs.readFileSync(path.resolve('build/tests/editing.harness.js'), 'utf8') });
 }
